@@ -660,53 +660,85 @@
             padding: calc(5.2rem + env(safe-area-inset-top, 0px)) 0 5rem;
         }
 
-        /* ── Barra de Navegación Inferior Móvil (Mobile Bottom Bar) ── */
+        /* ── Barra de Navegación Inferior Flotante (Estilo Liquid Glass Dock) ── */
         .mobile-bottom-nav {
             display: none;
             position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: #0F172A;
-            border-top: 1px solid rgba(167, 139, 250, 0.22);
+            bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 1.75rem);
+            max-width: 410px;
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+            box-shadow: 0 14px 36px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
             z-index: 1040;
-            padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-            justify-content: space-around;
+            padding: 0.32rem;
+            justify-content: space-between;
             align-items: center;
+            gap: 0.25rem;
         }
 
         .mobile-nav-item {
+            position: relative;
+            flex: 1;
+            height: 46px;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            color: rgba(255, 255, 255, 0.6);
+            color: rgba(255, 255, 255, 0.72);
             text-decoration: none;
-            font-size: 0.7rem;
-            font-weight: 600;
-            gap: 3px;
-            padding: 0.35rem 0.65rem;
-            border-radius: var(--radius-sm);
+            border-radius: 999px;
             transition: all 0.2s ease;
-            min-width: 58px;
             touch-action: manipulation;
         }
 
         .mobile-nav-item i {
-            font-size: 1.15rem;
-            transition: transform 0.2s;
+            font-size: 1.22rem;
+            transition: transform 0.2s ease;
         }
 
         .mobile-nav-item:active {
             transform: scale(0.92);
         }
 
-        .mobile-nav-item.active, .mobile-nav-item:hover {
+        .mobile-nav-item.active {
+            background: rgba(255, 255, 255, 0.18);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
             color: #FFFFFF;
         }
 
-        .mobile-nav-item.active i {
-            color: var(--zenic-cyan-neon);
+        .mobile-nav-item:hover {
+            color: #FFFFFF;
+        }
+
+        .mobile-nav-dot {
+            position: absolute;
+            top: 9px;
+            right: calc(50% - 15px);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #EF4444;
+            border: 1.5px solid #0F172A;
+            box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+        }
+
+        .mobile-nav-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--zenic-gradient-neural);
+            color: #FFFFFF;
+            font-size: 0.76rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1.5px solid rgba(255, 255, 255, 0.5);
         }
 
         /* ── Optimizaciones Responsive para Pantallas Móviles ── */
@@ -717,7 +749,7 @@
 
             .main-content {
                 padding-top: calc(4.85rem + env(safe-area-inset-top, 0px));
-                padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+                padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
             }
 
             .page-title {
@@ -1089,53 +1121,74 @@
 {% block modals %}{% endblock %}
 
 {% if current_user.is_authenticated %}
-<!-- ═══ BARRA INFERIOR NATIVA PARA MÓVILES (Bottom Navigation Bar) ═══ -->
+<!-- ═══ BARRA INFERIOR FLOTANTE PARA MÓVILES (Liquid Glass Pill Dock) ═══ -->
 <nav class="mobile-bottom-nav" aria-label="Navegación Móvil">
-    <a href="{{ url_for('dashboard_bp.master') if current_user.rol == 'admin' else (url_for('marketing_bp.dashboard') if current_user.rol == 'marketing' else (url_for('ti_bp.tickets') if current_user.rol == 'ti' else url_for('locales_bp.dashboard'))) }}" class="mobile-nav-item">
+    {% set ep = request.endpoint or '' %}
+    <a href="{{ url_for('dashboard_bp.master') if current_user.rol == 'admin' else (url_for('marketing_bp.dashboard') if current_user.rol == 'marketing' else (url_for('ti_bp.tickets') if current_user.rol == 'ti' else url_for('locales_bp.dashboard'))) }}"
+       class="mobile-nav-item {% if ep in ['dashboard_bp.master', 'marketing_bp.dashboard'] or (current_user.rol != 'admin' and ep == 'locales_bp.dashboard') %}active{% endif %}"
+       title="Inicio" aria-label="Inicio">
         <i class="fa-solid fa-house"></i>
-        <span>Inicio</span>
     </a>
 
     {% if current_user.rol in ['operaciones_finanzas', 'admin'] %}
-    <a href="{{ url_for('locales_bp.dashboard') }}#locales" class="mobile-nav-item">
+    <a href="{{ url_for('locales_bp.dashboard') }}#locales"
+       class="mobile-nav-item {% if (current_user.rol == 'admin' and ep == 'locales_bp.dashboard') or 'ver_local' in ep or 'clientes_hub' in ep %}active{% endif %}"
+       title="Clientes" aria-label="Clientes">
         <i class="fa-solid fa-server"></i>
-        <span>Clientes</span>
     </a>
-    <a href="{{ url_for('ingresos_bp.dashboard_ingresos') }}" class="mobile-nav-item">
+    <a href="{{ url_for('ingresos_bp.dashboard_ingresos') }}"
+       class="mobile-nav-item {% if 'ingresos_bp' in ep or 'finanzas_bp' in ep %}active{% endif %}"
+       title="Cobros y Finanzas" aria-label="Cobros">
         <i class="fa-solid fa-file-invoice-dollar"></i>
-        <span>Cobros</span>
     </a>
-    <a href="{{ url_for('ti_bp.tickets') }}" class="mobile-nav-item">
-        <i class="fa-solid fa-ticket"></i>
-        <span>Tickets</span>
+    <a href="{{ url_for('ti_bp.tickets') }}"
+       class="mobile-nav-item {% if ep == 'ti_bp.tickets' %}active{% endif %}"
+       title="Tickets" aria-label="Tickets">
+        <i class="fa-solid fa-paper-plane"></i>
+        {% if notif_tickets_total and notif_tickets_total > 0 %}
+        <span class="mobile-nav-dot"></span>
+        {% endif %}
     </a>
     {% elif current_user.rol == 'ti' %}
-    <a href="{{ url_for('ti_bp.tickets') }}" class="mobile-nav-item">
-        <i class="fa-solid fa-ticket-simple"></i>
-        <span>Tickets</span>
+    <a href="{{ url_for('ti_bp.tickets') }}"
+       class="mobile-nav-item {% if ep == 'ti_bp.tickets' %}active{% endif %}"
+       title="Tickets" aria-label="Tickets">
+        <i class="fa-solid fa-paper-plane"></i>
+        {% if notif_tickets_total and notif_tickets_total > 0 %}
+        <span class="mobile-nav-dot"></span>
+        {% endif %}
     </a>
-    <a href="{{ url_for('ti_bp.conexiones') }}" class="mobile-nav-item">
+    <a href="{{ url_for('ti_bp.conexiones') }}"
+       class="mobile-nav-item {% if ep == 'ti_bp.conexiones' %}active{% endif %}"
+       title="Servidores" aria-label="Servidores">
         <i class="fa-solid fa-network-wired"></i>
-        <span>Servidores</span>
     </a>
     {% elif current_user.rol == 'marketing' %}
-    <a href="{{ url_for('marketing_bp.contenidos') }}" class="mobile-nav-item">
+    <a href="{{ url_for('marketing_bp.contenidos') }}"
+       class="mobile-nav-item {% if ep == 'marketing_bp.contenidos' %}active{% endif %}"
+       title="Redes" aria-label="Redes">
         <i class="fa-solid fa-calendar-days"></i>
-        <span>Redes</span>
     </a>
-    <a href="{{ url_for('marketing_bp.grabaciones') }}" class="mobile-nav-item">
+    <a href="{{ url_for('marketing_bp.grabaciones') }}"
+       class="mobile-nav-item {% if ep == 'marketing_bp.grabaciones' %}active{% endif %}"
+       title="Rodajes" aria-label="Rodajes">
         <i class="fa-solid fa-clapperboard"></i>
-        <span>Rodajes</span>
     </a>
-    <a href="{{ url_for('marketing_bp.social_hub') }}" class="mobile-nav-item">
-        <i class="fa-solid fa-share-nodes"></i>
-        <span>Brand</span>
+    <a href="{{ url_for('ti_bp.tickets') }}"
+       class="mobile-nav-item {% if ep == 'ti_bp.tickets' %}active{% endif %}"
+       title="Tickets" aria-label="Tickets">
+        <i class="fa-solid fa-paper-plane"></i>
+        {% if notif_tickets_total and notif_tickets_total > 0 %}
+        <span class="mobile-nav-dot"></span>
+        {% endif %}
     </a>
     {% endif %}
 
-    <button type="button" class="mobile-nav-item border-0 bg-transparent" data-bs-toggle="offcanvas" data-bs-target="#sidebarZenic">
-        <i class="fa-solid fa-bars"></i>
-        <span>Menú</span>
+    <button type="button" class="mobile-nav-item border-0 bg-transparent" data-bs-toggle="offcanvas" data-bs-target="#sidebarZenic" title="Menú" aria-label="Menú">
+        <span class="mobile-nav-avatar">{{ current_user.nombre[0]|upper if current_user.nombre else 'Z' }}</span>
+        {% if notif_tickets_total and notif_tickets_total > 0 %}
+        <span class="mobile-nav-dot"></span>
+        {% endif %}
     </button>
 </nav>
 {% endif %}
