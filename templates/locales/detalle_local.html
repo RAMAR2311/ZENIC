@@ -357,7 +357,7 @@
                                     <i class="fa-solid fa-check-circle me-1"></i>Pagado el {{ f.fecha_pago | fecha_corta }}
                                 </span>
                                 {% if f.cuenta_destino %}
-                                <span class="badge ms-1" style="background: {{ '#6D09A8' if f.cuenta_destino == 'Nu' else ('#1D4ED8' if f.cuenta_destino == 'Nequi' else '#334155') }}; color: #fff;">
+                                <span class="badge ms-1 text-white {% if f.cuenta_destino == 'Nu' %}bg-primary{% elif f.cuenta_destino == 'Nequi' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
                                     {{ f.cuenta_destino }}
                                 </span>
                                 {% endif %}

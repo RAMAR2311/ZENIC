@@ -414,9 +414,10 @@ class ZenicQATestCase(unittest.TestCase):
                 self.assertIn('rel="manifest" href="/manifest.json"', html)
                 self.assertIn('class="mobile-bottom-nav', html)
                 self.assertIn('handleInlineTicketStatus(this)', html)
+                tabla_html = html[html.index('id="tablaTicketsPrincipal"'):]
                 self.assertLess(
-                    html.index(f"#{ticket_anterior.id}"),
-                    html.index(f"#{ticket_id}"),
+                    tabla_html.index(f"#{ticket_anterior.id}"),
+                    tabla_html.index(f"#{ticket_id}"),
                     "El ticket más antiguo debe aparecer antes que el más reciente"
                 )
             finally:

@@ -488,7 +488,7 @@
                                     <span class="badge bg-light text-secondary border" style="font-size: 0.66rem;">{{ g.categoria }}</span>
                                     {% endif %}
                                     {% if g.cuenta_origen %}
-                                    <span class="badge" style="background: {{ '#6D09A8' if g.cuenta_origen == 'Nu' else ('#1D4ED8' if g.cuenta_origen == 'Nequi' else '#475569') }}; color: #fff; font-size: 0.65rem;">
+                                    <span class="badge text-white {% if g.cuenta_origen == 'Nu' %}bg-primary{% elif g.cuenta_origen == 'Nequi' %}bg-info text-dark{% else %}bg-secondary{% endif %}" style="font-size: 0.65rem;">
                                         {{ g.cuenta_origen }}
                                     </span>
                                     {% endif %}

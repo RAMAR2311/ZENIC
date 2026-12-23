@@ -6,12 +6,25 @@ Contiene: User (operadores del panel), Local (instancias de clientes),
 Notificacion (mensajes), ObligacionFinanciera (deudas) y Negociacion (gestión de deudas).
 """
 
-from flask_sqlalchemy import SQLAlchemy
-from flask_login import UserMixin
 from datetime import datetime
+from typing import Any, TYPE_CHECKING
 import pytz
 
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import UserMixin
+
 db = SQLAlchemy()
+
+if TYPE_CHECKING:
+    from flask_sqlalchemy.model import Model as _FSAModel
+
+    class BaseModel(_FSAModel):
+        __tablename__: str
+        __table__: Any
+
+        def __init__(self, **kwargs: Any) -> None: ...
+else:
+    BaseModel = db.Model
 
 
 def obtener_hora_bogota():
@@ -22,7 +35,7 @@ def obtener_hora_bogota():
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELO: User (Operadores del Master Control)
 # ─────────────────────────────────────────────────────────────────────────────
-class User(UserMixin, db.Model):
+class User(UserMixin, BaseModel):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -37,7 +50,7 @@ class User(UserMixin, db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELO: Local (Instancias de Clientes - Tabla Maestra)
 # ─────────────────────────────────────────────────────────────────────────────
-class Local(db.Model):
+class Local(BaseModel):
     """
     Representa una instancia/local cliente gestionada por Zenic S.A.S.
     Cada registro es un CRM desplegado para un cliente.
@@ -235,7 +248,7 @@ class Local(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELO: Notificacion (Mensajes enviados a instancias)
 # ─────────────────────────────────────────────────────────────────────────────
-class Notificacion(db.Model):
+class Notificacion(BaseModel):
     """
     Registro de cada mensaje/alerta enviado a una o más instancias.
     Permite auditar el historial de comunicaciones.
@@ -262,7 +275,7 @@ class Notificacion(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELO: Factura (Gestión de Ingresos / Soportes de Pago)
 # ─────────────────────────────────────────────────────────────────────────────
-class Factura(db.Model):
+class Factura(BaseModel):
     __tablename__ = 'facturas'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -300,7 +313,7 @@ class Factura(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELOS: Finanzas (Ingresos, Gastos, Presupuestos)
 # ─────────────────────────────────────────────────────────────────────────────
-class Ingreso(db.Model):
+class Ingreso(BaseModel):
     __tablename__ = 'ingresos'
     id = db.Column(db.Integer, primary_key=True)
     descripcion = db.Column(db.String(255), nullable=False)
@@ -308,7 +321,7 @@ class Ingreso(db.Model):
     fecha = db.Column(db.Date, nullable=False, default=obtener_hora_bogota)
     categoria = db.Column(db.String(100), nullable=False, default="General")
     
-class Gasto(db.Model):
+class Gasto(BaseModel):
     __tablename__ = 'gastos'
     id = db.Column(db.Integer, primary_key=True)
     descripcion = db.Column(db.String(255), nullable=False)
@@ -323,7 +336,7 @@ class Gasto(db.Model):
     presupuesto = db.relationship('PresupuestoArea', backref=db.backref('gastos', lazy=True))
 
 
-class CostoFijo(db.Model):
+class CostoFijo(BaseModel):
     """
     Costos Fijos Mensuales y Obligaciones Recurrentes de Zenic (incluyendo Préstamos de la empresa,
     Servidores, Licencias, Servicios, etc.).
@@ -351,7 +364,7 @@ class CostoFijo(db.Model):
     def pagado_en_periodo(self, mes, ano):
         return (self.ultimo_mes_pagado == mes) and (self.ultimo_ano_pagado == ano)
 
-class PresupuestoArea(db.Model):
+class PresupuestoArea(BaseModel):
     __tablename__ = 'presupuestos_area'
     id = db.Column(db.Integer, primary_key=True)
     nombre_area = db.Column(db.String(150), nullable=False)
@@ -361,13 +374,13 @@ class PresupuestoArea(db.Model):
     
     __table_args__ = (db.UniqueConstraint('nombre_area', 'mes', 'ano', name='_area_mes_ano_uc'),)
 
-class Tesoreria(db.Model):
+class Tesoreria(BaseModel):
     __tablename__ = 'tesoreria'
     id = db.Column(db.Integer, primary_key=True)
     saldo_banco = db.Column(db.Numeric(15, 2), nullable=False, default=0.00)
     caja_menor = db.Column(db.Numeric(15, 2), nullable=False, default=0.00)
 
-class Personal(db.Model):
+class Personal(BaseModel):
     __tablename__ = 'personal'
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(150), nullable=False)
@@ -380,7 +393,7 @@ class Personal(db.Model):
 
     usuario = db.relationship('User', backref=db.backref('personal_perfil', uselist=False, lazy=True))
 
-class ActivoFijo(db.Model):
+class ActivoFijo(BaseModel):
     __tablename__ = 'activos_fijos'
     id = db.Column(db.Integer, primary_key=True)
     descripcion = db.Column(db.String(255), nullable=False)
@@ -396,7 +409,7 @@ class ActivoFijo(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELO: TicketCambio (Soporte TI & Solicitudes de Clientes)
 # ─────────────────────────────────────────────────────────────────────────────
-class TicketCambio(db.Model):
+class TicketCambio(BaseModel):
     """
     Gestión de tickets de soporte técnico, correcciones y cambios solicitados
     por Operaciones para clientes (Locales) y atendidos por el equipo de TI.
@@ -462,7 +475,7 @@ class TicketCambio(db.Model):
     )
 
 
-class TicketComentario(db.Model):
+class TicketComentario(BaseModel):
     """
     Historial cronológico completo de soluciones, resúmenes de ajustes y validaciones
     de un ticket, evitando que nuevas iteraciones sobrescriban la información previa.
@@ -483,7 +496,7 @@ class TicketComentario(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELOS: Marketing (Contenido, Grabaciones, Recursos)
 # ─────────────────────────────────────────────────────────────────────────────
-class ContenidoMarketing(db.Model):
+class ContenidoMarketing(BaseModel):
     """
     Planificación de contenidos para redes sociales oficiales de Zenic.
     """
@@ -507,7 +520,7 @@ class ContenidoMarketing(db.Model):
     autor = db.relationship("User", backref=db.backref("contenidos_creados", lazy=True))
 
 
-class SesionGrabacion(db.Model):
+class SesionGrabacion(BaseModel):
     """
     Agenda de grabaciones y producciones audiovisuales del equipo de marketing.
     """
@@ -531,7 +544,7 @@ class SesionGrabacion(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELO: Documento (Gestión Documental: Zenic, Legal Clientes, Manuales)
 # ─────────────────────────────────────────────────────────────────────────────
-class Documento(db.Model):
+class Documento(BaseModel):
     """
     Gestor documental centralizado de Zenic:
     - zenic: Documentación interna, procesos, arquitectura, actas
@@ -613,7 +626,7 @@ class Documento(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELO: CorteMetricaSocial (Crecimiento y Métricas de Redes Sociales)
 # ─────────────────────────────────────────────────────────────────────────────
-class CorteMetricaSocial(db.Model):
+class CorteMetricaSocial(BaseModel):
     """
     Registro periódico de métricas de crecimiento en redes sociales oficiales
     (Instagram, TikTok, LinkedIn, Facebook, Consolidado).
@@ -653,7 +666,7 @@ class CorteMetricaSocial(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELO: BitacoraCliente (Historial de Cambios, Pagos y Eventos por Cliente)
 # ─────────────────────────────────────────────────────────────────────────────
-class BitacoraCliente(db.Model):
+class BitacoraCliente(BaseModel):
     """
     Registra cronológicamente todos los cambios y eventos realizados en un cliente:
     - Creación/modificación de condiciones comerciales o fechas de facturación
@@ -678,7 +691,7 @@ class BitacoraCliente(db.Model):
 # ─────────────────────────────────────────────────────────────────────────────
 # MODELOS: Prestamo y AbonoPrestamo (Cuentas por Cobrar / Préstamos a Favor de Zenic)
 # ─────────────────────────────────────────────────────────────────────────────
-class Prestamo(db.Model):
+class Prestamo(BaseModel):
     """
     Préstamos o créditos otorgados por Zenic (anteriores o nuevos) que constituyen
     un activo / cuenta por cobrar a favor de la empresa.
@@ -719,7 +732,7 @@ class Prestamo(db.Model):
         return min(100.0, round((self.total_abonado / float(self.monto_total)) * 100, 1))
 
 
-class AbonoPrestamo(db.Model):
+class AbonoPrestamo(BaseModel):
     """
     Registro de cada abono o pago parcial/total recibido sobre un préstamo a favor de Zenic,
     incluyendo la cuenta destino donde entró el dinero y el archivo del comprobante.

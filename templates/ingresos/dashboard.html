@@ -898,8 +898,8 @@
                                             </div>
                                             <div class="modal-body">
                                                 {% set dias_v = (f.fecha_vencimiento - hoy).days %}
-                                                <div class="p-3 rounded-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
-                                                     style="background: {% if dias_v < 0 %}#FEF2F2{% elif dias_v == 0 %}#FFFBEB{% else %}#EFF6FF{% endif %}; border: 1px solid {% if dias_v < 0 %}rgba(239,68,68,0.3){% elif dias_v == 0 %}rgba(245,158,11,0.35){% else %}rgba(59,130,246,0.28){% endif %}; font-size:0.84rem;">
+                                                <div class="p-3 rounded-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 border {% if dias_v < 0 %}bg-danger-subtle border-danger-subtle{% elif dias_v == 0 %}bg-warning-subtle border-warning-subtle{% else %}bg-primary-subtle border-primary-subtle{% endif %}"
+                                                     style="font-size:0.84rem;">
                                                     <div>
                                                         <strong>Factura {{ f.numero_factura }}</strong> · <span class="font-mono fw-bold">{{ f.monto | cop }}</span>
                                                     </div>

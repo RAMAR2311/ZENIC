@@ -260,6 +260,8 @@
     .comment-title-adj { color: #581C87; font-size: 0.79rem; }
     .comment-title-ok  { color: #065F46; font-size: 0.79rem; }
     .comment-title-fix { color: #991B1B; font-size: 0.79rem; }
+    .assignee-pill-mine  { background: var(--zenic-purple-soft); color: var(--zenic-purple-neural); font-weight: 700; }
+    .assignee-pill-other { background: #F1F5F9; color: #334155; font-weight: 700; }
 
     /* Selector de Estado Rápido en Línea desde la Tabla */
     .inline-status-select {
@@ -587,8 +589,7 @@
                     </td>
                     <td>
                         {% if t.asignado %}
-                        <span class="badge rounded-pill px-2 py-1"
-                              style="background: {{ 'var(--zenic-purple-soft)' if t.asignado_id == current_user.id else '#F1F5F9' }}; color: {{ 'var(--zenic-purple-neural)' if t.asignado_id == current_user.id else '#334155' }}; font-weight: 700;">
+                        <span class="badge rounded-pill px-2 py-1 {% if t.asignado_id == current_user.id %}assignee-pill-mine{% else %}assignee-pill-other{% endif %}">
                             <i class="fa-solid fa-user-check me-1"></i>{{ t.asignado.nombre.split()[0] }}
                             <small class="opacity-75">({{ t.asignado.rol | upper }})</small>
                         </span>
@@ -836,7 +837,7 @@
                 {% if t.notas_validacion %}
                 <div class="{{ 'comment-bubble-validation-ok' if t.validado_por_solicitante else 'comment-bubble-validation-fix' }} mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <strong style="font-size: 0.8rem; color: {{ '#065F46' if t.validado_por_solicitante else '#991B1B' }};">
+                        <strong class="{% if t.validado_por_solicitante %}comment-title-ok{% else %}comment-title-fix{% endif %}">
                             <i class="fa-solid {{ 'fa-circle-check' if t.validado_por_solicitante else 'fa-rotate-left' }} me-1"></i>
                             Comentario de Validación ({{ t.solicitante.nombre if t.solicitante else 'Solicitante' }}):
                         </strong>
