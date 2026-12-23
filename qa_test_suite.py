@@ -396,13 +396,32 @@ class ZenicQATestCase(unittest.TestCase):
             self.assertIn("Ajuste visual corregido en v2", html_aj)
             self.assertGreaterEqual(len(ticket_temp.comentarios), 4)
 
-            # 4. Verificar meta tags responsive (celular/tablet/PC) y barra móvil PWA
-            r_page = self.client.get("/ti/tickets")
-            html = r_page.data.decode("utf-8")
-            self.assertIn('name="viewport" content="width=device-width, initial-scale=1.0"', html)
-            self.assertIn('rel="manifest" href="/manifest.json"', html)
-            self.assertIn('class="mobile-bottom-nav', html)
-            self.assertIn('handleInlineTicketStatus(this)', html)
+            # 4. Verificar orden cronológico ascendente (de fecha más antigua a más reciente)
+            ticket_anterior = TicketCambio(
+                titulo="Ticket QA Mas Antiguo",
+                descripcion="Verificacion de orden ascendente.",
+                solicitante_id=self.admin_jhon.id,
+                asignado_id=self.admin_jhon.id,
+                estado="Pendiente",
+                fecha_creacion=datetime(2025, 1, 1, 8, 0, 0),
+            )
+            db.session.add(ticket_anterior)
+            db.session.commit()
+            try:
+                r_page = self.client.get("/ti/tickets")
+                html = r_page.data.decode("utf-8")
+                self.assertIn('name="viewport" content="width=device-width, initial-scale=1.0"', html)
+                self.assertIn('rel="manifest" href="/manifest.json"', html)
+                self.assertIn('class="mobile-bottom-nav', html)
+                self.assertIn('handleInlineTicketStatus(this)', html)
+                self.assertLess(
+                    html.index(f"#{ticket_anterior.id}"),
+                    html.index(f"#{ticket_id}"),
+                    "El ticket más antiguo debe aparecer antes que el más reciente"
+                )
+            finally:
+                db.session.delete(ticket_anterior)
+                db.session.commit()
         finally:
             t_del = db.session.get(TicketCambio, ticket_id)
             if t_del:

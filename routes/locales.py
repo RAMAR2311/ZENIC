@@ -335,7 +335,10 @@ def ver_local(local_id):
     total_pendiente_cliente = sum(float(f.monto) for f in facturas_pendientes)
 
     # 2. Tickets de Soporte y Cambios Técnicos del cliente
-    tickets_cliente = TicketCambio.query.filter_by(local_id=local.id).order_by(TicketCambio.fecha_creacion.desc()).all()
+    tickets_cliente = TicketCambio.query.filter_by(local_id=local.id).order_by(
+        TicketCambio.fecha_creacion.asc(),
+        TicketCambio.id.asc()
+    ).all()
     usuarios_ti = User.query.filter(User.rol.in_(["ti", "admin"])).order_by(User.nombre).all()
 
     # 3. Bitácora cronológica de cambios y eventos (combina registros explícitos + pagos + tickets)
