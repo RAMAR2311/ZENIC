@@ -11,10 +11,10 @@
        3. Quien lo asignó valida si quedó bien ("Resuelto") o pide ajustes ("Requiere Ajustes")
     ═══════════════════════════════════════════════════════════════════ */
 
-    /* 4 Tarjetas KPI Estilizadas */
+    /* 5 Tarjetas KPI Estilizadas (Liquid Glass Zenic) */
     .tk-kpi-card {
-        border-radius: 16px;
-        padding: 1.3rem 1.45rem;
+        border-radius: 18px;
+        padding: 1.2rem 1.35rem;
         height: 100%;
         position: relative;
         overflow: hidden;
@@ -22,6 +22,8 @@
         flex-direction: column;
         justify-content: space-between;
         cursor: pointer;
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
         transition: transform 0.22s ease, box-shadow 0.22s ease;
     }
     .tk-kpi-card:hover {
@@ -36,9 +38,9 @@
 
     /* 1. Mis Tickets Pendientes (Púrpura Neural) */
     .tkpi-purple {
-        background: linear-gradient(155deg, #FFFFFF 0%, #FAF5FF 100%);
-        border: 1px solid rgba(122, 62, 176, 0.32);
-        box-shadow: 0 8px 20px -6px rgba(122, 62, 176, 0.15);
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(250, 245, 255, 0.78) 100%);
+        border: 1px solid rgba(122, 62, 176, 0.28);
+        box-shadow: 0 10px 26px -8px rgba(122, 62, 176, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
     .tkpi-purple::before { background: linear-gradient(90deg, #7A3EB0 0%, #5C8AC8 100%); }
     .tkpi-purple .tk-val { color: #581C87; }
@@ -50,9 +52,9 @@
 
     /* 2. Listos Por Validar (Azul / Cyan) */
     .tkpi-blue {
-        background: linear-gradient(155deg, #FFFFFF 0%, #EFF6FF 100%);
-        border: 1px solid rgba(37, 99, 235, 0.28);
-        box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.14);
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(239, 246, 255, 0.78) 100%);
+        border: 1px solid rgba(37, 99, 235, 0.26);
+        box-shadow: 0 10px 26px -8px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
     .tkpi-blue::before { background: linear-gradient(90deg, #2563EB 0%, #38BDF8 100%); }
     .tkpi-blue .tk-val { color: #1E3A8A; }
@@ -64,9 +66,9 @@
 
     /* 3. En Cola / Prioridad Urgente (Ámbar / Coral) */
     .tkpi-amber {
-        background: linear-gradient(155deg, #FFFFFF 0%, #FFFBEB 100%);
-        border: 1px solid rgba(245, 158, 11, 0.32);
-        box-shadow: 0 8px 20px -6px rgba(245, 158, 11, 0.14);
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 251, 235, 0.78) 100%);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        box-shadow: 0 10px 26px -8px rgba(245, 158, 11, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
     .tkpi-amber::before { background: linear-gradient(90deg, #D97706 0%, #F59E0B 100%); }
     .tkpi-amber .tk-val { color: #B45309; }
@@ -78,9 +80,9 @@
 
     /* 4. Resueltos & Validados (Esmeralda) */
     .tkpi-emerald {
-        background: linear-gradient(155deg, #FFFFFF 0%, #ECFDF5 100%);
-        border: 1px solid rgba(16, 185, 129, 0.32);
-        box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.14);
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(236, 253, 245, 0.78) 100%);
+        border: 1px solid rgba(16, 185, 129, 0.28);
+        box-shadow: 0 10px 26px -8px rgba(16, 185, 129, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
     .tkpi-emerald::before { background: linear-gradient(90deg, #059669 0%, #10B981 100%); }
     .tkpi-emerald .tk-val { color: #065F46; }
@@ -92,9 +94,9 @@
 
     /* 5. Pendiente Revisión con Cliente (Teal / Índigo) */
     .tkpi-teal {
-        background: linear-gradient(155deg, #FFFFFF 0%, #F0FDFA 100%);
-        border: 1px solid rgba(13, 148, 136, 0.32);
-        box-shadow: 0 8px 20px -6px rgba(13, 148, 136, 0.14);
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(240, 253, 250, 0.78) 100%);
+        border: 1px solid rgba(13, 148, 136, 0.28);
+        box-shadow: 0 10px 26px -8px rgba(13, 148, 136, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
     .tkpi-teal::before { background: linear-gradient(90deg, #0D9488 0%, #06B6D4 100%); }
     .tkpi-teal .tk-val { color: #115E59; }
@@ -105,22 +107,23 @@
     }
 
     .tk-lbl {
-        font-size: 0.71rem;
+        font-size: 0.76rem;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.06em;
         color: #475569;
         margin-bottom: 0.25rem;
+        line-height: 1.25;
     }
     .tk-val {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 1.9rem;
+        font-size: 2rem;
         font-weight: 800;
         line-height: 1.1;
     }
     .tk-icon {
-        width: 46px;
-        height: 46px;
+        width: 44px;
+        height: 44px;
         border-radius: 13px;
         display: flex;
         align-items: center;
@@ -129,60 +132,241 @@
         flex-shrink: 0;
     }
     .tk-sub {
-        margin-top: 0.75rem;
-        padding-top: 0.55rem;
+        margin-top: 0.65rem;
+        padding-top: 0.5rem;
         border-top: 1px dashed rgba(148, 163, 184, 0.35);
-        font-size: 0.74rem;
+        font-size: 0.78rem;
         color: #64748B;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 0.35rem;
     }
 
-    /* Panel Principal con Pestañas Segmentadas */
+    /* Banner Liquid Glass de Actividad */
+    .tk-alert-glass {
+        background: linear-gradient(135deg, rgba(250, 245, 255, 0.85) 0%, rgba(239, 246, 255, 0.82) 100%);
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
+        border: 1px solid rgba(122, 62, 176, 0.26);
+        box-shadow: 0 12px 30px -10px rgba(122, 62, 176, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        border-radius: 20px;
+    }
+
+    /* Panel Principal con Pestañas Segmentadas Liquid Glass */
     .tickets-main-panel {
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 18px;
-        box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.06);
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: blur(20px) saturate(150%);
+        -webkit-backdrop-filter: blur(20px) saturate(150%);
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        border-radius: 22px;
+        box-shadow: 0 12px 34px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
         overflow: hidden;
     }
     .tickets-toolbar {
-        padding: 1.1rem 1.5rem;
-        border-bottom: 1px solid #E2E8F0;
-        background: #FFFFFF;
+        padding: 1.15rem 1.4rem;
+        border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+        background: rgba(255, 255, 255, 0.65);
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 1rem;
+        gap: 0.9rem;
     }
     .zenic-seg-tabs {
         display: inline-flex;
-        background: #F1F5F9;
-        padding: 0.3rem;
-        border-radius: 12px;
-        gap: 0.25rem;
+        background: rgba(241, 245, 249, 0.88);
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        padding: 0.35rem;
+        border-radius: 14px;
+        gap: 0.3rem;
         flex-wrap: wrap;
     }
     .zenic-tab-btn {
         border: none;
         background: transparent;
-        color: #64748B;
-        font-size: 0.82rem;
+        color: #475569;
+        font-size: 0.86rem;
         font-weight: 700;
-        padding: 0.48rem 1.05rem;
-        border-radius: 9px;
-        transition: all 0.18s ease;
+        padding: 0.52rem 1.05rem;
+        border-radius: 11px;
+        transition: all 0.2s ease;
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
+        white-space: nowrap;
     }
     .zenic-tab-btn:hover { color: #0F172A; }
     .zenic-tab-btn.active {
         background: #FFFFFF;
         color: var(--zenic-purple-neural);
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        box-shadow: 0 4px 12px rgba(122, 62, 176, 0.14);
+    }
+
+    /* Filtros estilo Glass */
+    .tk-filter-select {
+        width: auto;
+        border-radius: 14px !important;
+        padding: 0.52rem 2.35rem 0.52rem 1rem !important;
+        font-size: 0.9rem !important;
+        font-weight: 600;
+        background-color: rgba(255, 255, 255, 0.9) !important;
+    }
+    .tk-filter-search {
+        border-radius: 14px !important;
+        padding-top: 0.52rem !important;
+        padding-bottom: 0.52rem !important;
+        font-size: 0.9rem !important;
+        background-color: rgba(255, 255, 255, 0.9) !important;
+    }
+
+    /* Tarjetas Móviles Liquid Glass para PWA */
+    .ticket-mobile-card {
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.84) 100%);
+        backdrop-filter: blur(18px) saturate(155%);
+        -webkit-backdrop-filter: blur(18px) saturate(155%);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(226, 232, 240, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        border-radius: 20px;
+        padding: 1.15rem;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .ticket-mobile-card:active {
+        transform: scale(0.99);
+    }
+    .ticket-mobile-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; bottom: 0;
+        width: 4.5px;
+    }
+    .tmc-accent-purple::before { background: linear-gradient(180deg, #7A3EB0 0%, #5C8AC8 100%); }
+    .tmc-accent-blue::before   { background: linear-gradient(180deg, #2563EB 0%, #38BDF8 100%); }
+    .tmc-accent-teal::before   { background: linear-gradient(180deg, #0D9488 0%, #06B6D4 100%); }
+    .tmc-accent-amber::before  { background: linear-gradient(180deg, #D97706 0%, #F59E0B 100%); }
+    .tmc-accent-red::before    { background: linear-gradient(180deg, #DC2626 0%, #F97316 100%); }
+    .tmc-accent-green::before  { background: linear-gradient(180deg, #059669 0%, #10B981 100%); }
+
+    .tmc-title {
+        font-size: 1.06rem;
+        font-weight: 800;
+        color: #0F172A;
+        line-height: 1.32;
+        margin-bottom: 0.35rem;
+    }
+    .tmc-desc {
+        font-size: 0.93rem;
+        color: #475569;
+        line-height: 1.48;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 0.75rem;
+    }
+    .tmc-meta-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.65rem 0;
+        border-top: 1px dashed rgba(148, 163, 184, 0.38);
+        font-size: 0.85rem;
+        color: #475569;
+    }
+
+    /* Optimizaciones Especiales PWA Móvil (< 768px) */
+    @media (max-width: 768px) {
+        .tk-page-heading {
+            font-size: 1.55rem !important;
+            line-height: 1.25;
+        }
+        .tk-page-subtitle {
+            font-size: 0.96rem !important;
+            line-height: 1.45;
+        }
+        .tk-kpi-grid-mobile .tk-kpi-card {
+            padding: 0.95rem 1rem;
+            border-radius: 18px;
+        }
+        .tk-kpi-grid-mobile .tk-lbl {
+            font-size: 0.73rem;
+        }
+        .tk-kpi-grid-mobile .tk-val {
+            font-size: 1.8rem;
+        }
+        .tk-kpi-grid-mobile .tk-icon {
+            width: 38px;
+            height: 38px;
+            font-size: 1rem;
+            border-radius: 11px;
+        }
+        .tk-kpi-grid-mobile .tk-sub {
+            margin-top: 0.45rem;
+            padding-top: 0.4rem;
+            font-size: 0.74rem;
+        }
+        .tk-kpi-span-2 {
+            grid-column: span 2;
+        }
+        .tickets-main-panel {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            overflow: visible;
+        }
+        .tickets-toolbar {
+            background: rgba(255, 255, 255, 0.84);
+            backdrop-filter: blur(18px) saturate(150%);
+            -webkit-backdrop-filter: blur(18px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(226, 232, 240, 0.85);
+            border-radius: 20px;
+            padding: 0.95rem;
+            margin-bottom: 1rem;
+        }
+        .zenic-seg-tabs {
+            width: 100%;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding: 0.35rem;
+            border-radius: 14px;
+        }
+        .zenic-seg-tabs::-webkit-scrollbar {
+            display: none;
+        }
+        .zenic-tab-btn {
+            flex-shrink: 0;
+            font-size: 0.9rem;
+            padding: 0.58rem 0.95rem;
+        }
+        .tk-filters-wrap {
+            width: 100%;
+            flex-direction: column;
+        }
+        .tk-filter-select,
+        .tk-search-wrap {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        .tk-filter-select,
+        .tk-filter-search {
+            min-height: 46px !important;
+            font-size: 0.96rem !important;
+        }
+        .comment-dropdown-body,
+        .modal-body .form-control,
+        .modal-body .form-select {
+            font-size: 0.95rem !important;
+        }
     }
 
     /* Tabla Limpia de Tickets */
@@ -369,70 +553,69 @@
 
 {% block content %}
 <!-- ═══ CABECERA LIMPIA ═════════════════════════════════════════════════ -->
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 pt-2 mb-4">
+<div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-3 pt-2 mb-3 mb-md-4">
     <div>
-        <h1 class="page-title" style="font-size: 1.5rem;">
-            <span style="width: 38px; height: 38px; border-radius: 10px; background: var(--zenic-purple-soft); color: var(--zenic-purple-neural); display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; margin-right: 0.65rem;">
+        <h1 class="page-title tk-page-heading" style="font-size: 1.6rem;">
+            <span style="width: 42px; height: 42px; border-radius: 12px; background: var(--zenic-purple-soft); color: var(--zenic-purple-neural); display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-right: 0.65rem;">
                 <i class="fa-solid fa-ticket"></i>
             </span>
-            Tickets, Asignaciones & Validación
+            Tickets &amp; Gestión
         </h1>
-        <p class="page-subtitle">
-            Asigna tareas o solicitudes a cualquier perfil, reporta la solución y valida que todo haya quedado bien
+        <p class="page-subtitle tk-page-subtitle" style="font-size: 0.94rem;">
+            Asigna solicitudes, valida soluciones y controla la entrega final al cliente
         </p>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn-zenic px-4 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#modalNuevoTicket">
-            <i class="fa-solid fa-plus-circle"></i> Crear & Asignar Ticket
+        <button type="button" class="btn-zenic px-4 py-2 rounded-4 w-100 w-md-auto" style="font-size: 0.96rem; min-height: 46px;" data-bs-toggle="modal" data-bs-target="#modalNuevoTicket">
+            <i class="fa-solid fa-plus-circle"></i> Crear &amp; Asignar Ticket
         </button>
     </div>
 </div>
 
-<!-- ═══ BANNER DE ALERTA SI EL USUARIO TIENE TICKETS ASIGNADOS O POR VALIDAR ═══ -->
+<!-- ═══ BANNER LIQUID GLASS DE ACTIVIDAD PENDIENTE ══════════════════════ -->
 {% if mis_asignados or por_validar_mios %}
-<div class="p-3 rounded-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3"
-     style="background: linear-gradient(135deg, #FAF5FF 0%, #EFF6FF 100%); border: 1px solid rgba(122, 62, 176, 0.28);">
+<div class="tk-alert-glass p-3 p-md-3 mb-3 mb-md-4 d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
     <div class="d-flex align-items-center gap-3">
-        <span style="width: 40px; height: 40px; border-radius: 11px; background: var(--zenic-gradient-neural); color: #FFF; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;">
+        <span style="width: 44px; height: 44px; border-radius: 13px; background: var(--zenic-gradient-neural); color: #FFF; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0; box-shadow: 0 6px 16px rgba(122, 62, 176, 0.28);">
             <i class="fa-solid fa-bell"></i>
         </span>
         <div>
-            <div style="font-weight: 800; color: #0F172A; font-size: 0.92rem;">
-                ¡Hola {{ current_user.nombre.split()[0] }}! Tienes actividad pendiente en tus tickets:
+            <div style="font-weight: 800; color: #0F172A; font-size: 1rem;">
+                ¡Hola {{ current_user.nombre.split()[0] }}! Tienes actividad pendiente
             </div>
-            <div style="font-size: 0.82rem; color: #475569;">
+            <div style="font-size: 0.9rem; color: #475569; line-height: 1.4;">
                 {% if mis_asignados %}
-                <span class="me-3">🛠️ <strong>{{ mis_asignados|length }} ticket(s) asignados a ti</strong> pendientes por solucionar.</span>
+                <span class="me-3">🛠️ <strong>{{ mis_asignados|length }} asignado(s)</strong> por solucionar.</span>
                 {% endif %}
                 {% if por_validar_mios %}
-                <span>✅ <strong>{{ por_validar_mios|length }} ticket(s) solucionados</strong> esperando tu validación y visto bueno.</span>
+                <span>✅ <strong>{{ por_validar_mios|length }} listo(s)</strong> para tu validación.</span>
                 {% endif %}
             </div>
         </div>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2 w-100 w-md-auto">
         {% if mis_asignados %}
-        <button type="button" class="btn btn-sm btn-zenic rounded-pill px-3" onclick="switchTicketView('mis_asignados')">
+        <button type="button" class="btn btn-sm btn-zenic rounded-pill px-3 py-2 flex-grow-1 flex-md-grow-0" style="font-size: 0.88rem;" onclick="switchTicketView('mis_asignados')">
             Ver Mis Asignados ({{ mis_asignados|length }})
         </button>
         {% endif %}
         {% if por_validar_mios %}
-        <button type="button" class="btn btn-sm btn-success text-white rounded-pill px-3 fw-bold" onclick="switchTicketView('por_validar')">
-            Validar Soluciones ({{ por_validar_mios|length }})
+        <button type="button" class="btn btn-sm btn-success text-white rounded-pill px-3 py-2 fw-bold flex-grow-1 flex-md-grow-0" style="font-size: 0.88rem;" onclick="switchTicketView('por_validar')">
+            Validar ({{ por_validar_mios|length }})
         </button>
         {% endif %}
     </div>
 </div>
 {% endif %}
 
-<!-- ═══ 5 TARJETAS KPI ESTILIZADAS ══════════════════════════════════════ -->
-<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-4">
+<!-- ═══ 5 TARJETAS KPI ESTILIZADAS (Grid 2 cols compacto en móvil / 5 en PC) ═══ -->
+<div class="row row-cols-2 row-cols-lg-3 row-cols-xl-5 g-2 g-md-3 mb-3 mb-md-4 tk-kpi-grid-mobile">
     <!-- 1. Mis Tickets Pendientes -->
     <div class="col">
         <div class="tk-kpi-card tkpi-purple" onclick="switchTicketView('mis_asignados')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="tk-lbl">Mis Tickets Pendientes</div>
+                    <div class="tk-lbl">Mis Pendientes</div>
                     <div class="tk-val">{{ mis_asignados|length }}</div>
                 </div>
                 <div class="tk-icon">
@@ -440,8 +623,8 @@
                 </div>
             </div>
             <div class="tk-sub">
-                <span>Asignados a {{ current_user.nombre.split()[0] }}</span>
-                <span class="badge" style="background: var(--zenic-purple-soft); color: var(--zenic-purple-neural);">Mis Tareas</span>
+                <span class="text-truncate">{{ current_user.nombre.split()[0] }}</span>
+                <span class="badge" style="background: var(--zenic-purple-soft); color: var(--zenic-purple-neural);">Tareas</span>
             </div>
         </div>
     </div>
@@ -451,7 +634,7 @@
         <div class="tk-kpi-card tkpi-blue" onclick="switchTicketView('por_validar')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="tk-lbl">Listos Por Validar</div>
+                    <div class="tk-lbl">Por Validar</div>
                     <div class="tk-val">{{ total_por_validar }}</div>
                 </div>
                 <div class="tk-icon">
@@ -459,8 +642,8 @@
                 </div>
             </div>
             <div class="tk-sub">
-                <span>Solucionados en revisión</span>
-                <span class="badge bg-primary-subtle text-primary">Por Validar</span>
+                <span class="text-truncate">En revisión</span>
+                <span class="badge bg-primary-subtle text-primary">Validar</span>
             </div>
         </div>
     </div>
@@ -470,7 +653,7 @@
         <div class="tk-kpi-card tkpi-teal" onclick="switchTicketView('pendiente_cliente')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="tk-lbl">Pendiente Revisión Cliente</div>
+                    <div class="tk-lbl">Revisión Cliente</div>
                     <div class="tk-val">{{ total_pendiente_cliente }}</div>
                 </div>
                 <div class="tk-icon">
@@ -478,7 +661,7 @@
                 </div>
             </div>
             <div class="tk-sub">
-                <span>Listos para presentar</span>
+                <span class="text-truncate">Para presentar</span>
                 <span class="badge bg-info-subtle text-info-emphasis">Entrega</span>
             </div>
         </div>
@@ -489,7 +672,7 @@
         <div class="tk-kpi-card tkpi-amber" onclick="switchTicketView('todos')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="tk-lbl">En Cola / En Proceso</div>
+                    <div class="tk-lbl">En Proceso</div>
                     <div class="tk-val">{{ total_pendientes }}</div>
                 </div>
                 <div class="tk-icon">
@@ -497,18 +680,18 @@
                 </div>
             </div>
             <div class="tk-sub">
-                <span>Pendientes o novedades</span>
+                <span class="text-truncate">Activos</span>
                 {% if total_urgentes > 0 %}
-                <span class="badge bg-danger-subtle text-danger">{{ total_urgentes }} Urgente(s)</span>
+                <span class="badge bg-danger-subtle text-danger">{{ total_urgentes }} Urg.</span>
                 {% else %}
-                <span class="badge bg-warning-subtle text-warning-emphasis">Activos</span>
+                <span class="badge bg-warning-subtle text-warning-emphasis">Cola</span>
                 {% endif %}
             </div>
         </div>
     </div>
 
     <!-- 5. Tickets Cerrados Completos -->
-    <div class="col">
+    <div class="col-12 col-lg col-xl">
         <div class="tk-kpi-card tkpi-emerald" onclick="switchTicketView('cerrados')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
@@ -577,24 +760,147 @@
         </div>
 
         <!-- Filtros rápidos y buscador -->
-        <div class="d-flex align-items-center flex-wrap gap-2">
-            <select id="filterClienteTicket" class="form-select form-select-sm" style="width: auto; border-radius: 999px !important;" onchange="applyTicketSearch()">
+        <div class="d-flex align-items-center flex-wrap gap-2 tk-filters-wrap">
+            <select id="filterClienteTicket" class="form-select form-select-sm tk-filter-select" onchange="applyTicketSearch()">
                 <option value="">Todos los Clientes</option>
                 {% for l in locales %}
                 <option value="{{ l.nombre_marca | lower }}">{{ l.nombre_marca }}</option>
                 {% endfor %}
             </select>
-            <div class="position-relative" style="min-width: 220px;">
+            <div class="position-relative tk-search-wrap" style="min-width: 220px;">
                 <i class="fa-solid fa-magnifying-glass position-absolute"
-                   style="left: 13px; top: 50%; transform: translateY(-50%); color: #94A3B8; font-size: 0.82rem;"></i>
-                <input type="text" id="searchTicketsInput" class="form-control form-control-sm ps-5"
+                   style="left: 14px; top: 50%; transform: translateY(-50%); color: #94A3B8; font-size: 0.9rem;"></i>
+                <input type="text" id="searchTicketsInput" class="form-control form-control-sm ps-5 tk-filter-search"
                        placeholder="Buscar ticket o persona..."
-                       style="border-radius: 999px !important;" oninput="applyTicketSearch()">
+                       oninput="applyTicketSearch()">
             </div>
         </div>
     </div>
 
-    <div class="table-responsive">
+    <!-- ═══ VISTA MÓVIL PWA: TARJETAS LIQUID GLASS (< 768px) ═══ -->
+    <div class="d-block d-md-none" id="listaTicketsMovil">
+        <div class="d-flex flex-column gap-3">
+            {% for t in tickets %}
+            {% set es_mio_pendiente = (t.asignado_id == current_user.id and t.estado in ['Pendiente', 'En Desarrollo', 'Requiere Ajustes']) %}
+            {% set es_mio_por_validar = ((t.validador_id == current_user.id or (not t.validador_id and t.solicitante_id == current_user.id) or current_user.rol == 'admin') and t.estado == 'Por Validar') %}
+            {% set es_pendiente_cliente = (t.estado == 'Pendiente Cliente') %}
+            {% set es_cerrado = (t.estado == 'Resuelto') %}
+            {% set accent_cls = 'tmc-accent-green' if t.estado == 'Resuelto' else ('tmc-accent-teal' if t.estado == 'Pendiente Cliente' else ('tmc-accent-blue' if t.estado == 'Por Validar' else ('tmc-accent-red' if t.prioridad == 'Urgente' or t.estado == 'Requiere Ajustes' else ('tmc-accent-purple' if t.estado == 'En Desarrollo' else 'tmc-accent-amber')))) %}
+            <div class="ticket-mobile-card {{ accent_cls }}"
+                 data-es-mio="{{ '1' if es_mio_pendiente else '0' }}"
+                 data-por-validar="{{ '1' if es_mio_por_validar else '0' }}"
+                 data-pendiente-cliente="{{ '1' if es_pendiente_cliente else '0' }}"
+                 data-cerrado="{{ '1' if es_cerrado else '0' }}"
+                 data-cliente="{{ (t.local.nombre_marca if t.local else 'interno') | lower }}">
+
+                <!-- Fila superior: ID + Cliente + Estado -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-light text-dark border font-mono" style="font-size: 0.84rem; padding: 0.35rem 0.6rem;">#{{ t.id }}</span>
+                        {% if t.local %}
+                        <span class="badge bg-light text-dark border" style="font-size: 0.82rem; padding: 0.35rem 0.65rem;">
+                            <i class="fa-solid fa-store me-1 text-secondary"></i>{{ t.local.nombre_marca }}
+                        </span>
+                        {% else %}
+                        <span class="badge bg-light text-muted border" style="font-size: 0.82rem; padding: 0.35rem 0.65rem;">Interno Zenic</span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% if t.estado == 'Resuelto' %}
+                        <span class="badge rounded-pill status-pill-resuelto px-3 py-1" style="font-size: 0.8rem;">🏁 Finalizado</span>
+                        {% elif t.estado == 'Pendiente Cliente' %}
+                        <span class="badge rounded-pill status-pill-cliente px-3 py-1" style="font-size: 0.8rem;">🤝 Revisión Cliente</span>
+                        {% elif t.estado == 'Por Validar' %}
+                        <span class="badge rounded-pill status-pill-validar px-3 py-1" style="font-size: 0.8rem;">📋 Por Validar</span>
+                        {% elif t.estado == 'En Desarrollo' %}
+                        <span class="badge rounded-pill status-pill-desarrollo px-3 py-1" style="font-size: 0.8rem;">🛠️ En Desarrollo</span>
+                        {% elif t.estado == 'Requiere Ajustes' %}
+                        <span class="badge rounded-pill status-pill-ajustes px-3 py-1" style="font-size: 0.8rem;">🔄 Ajustes</span>
+                        {% else %}
+                        <span class="badge rounded-pill status-pill-pendiente px-3 py-1" style="font-size: 0.8rem;">⏳ Pendiente</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Título & Descripción con letra más grande y legible -->
+                <div class="tmc-title">{{ t.titulo }}</div>
+                <div class="tmc-desc">{{ t.descripcion }}</div>
+
+                <!-- Etiquetas rápidas -->
+                <div class="d-flex flex-wrap gap-1 mb-2">
+                    <span class="badge bg-light text-secondary border" style="font-size: 0.78rem; padding: 0.35rem 0.6rem;">{{ t.categoria }}</span>
+                    {% if t.prioridad == 'Urgente' %}
+                    <span class="badge rounded-pill bg-danger" style="font-size: 0.78rem; padding: 0.35rem 0.65rem;">Urgente</span>
+                    {% elif t.prioridad == 'Alta' %}
+                    <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.78rem; padding: 0.35rem 0.65rem;">Alta</span>
+                    {% elif t.prioridad == 'Media' %}
+                    <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.78rem; padding: 0.35rem 0.65rem;">Media</span>
+                    {% else %}
+                    <span class="badge rounded-pill bg-light text-secondary border" style="font-size: 0.78rem; padding: 0.35rem 0.65rem;">Baja</span>
+                    {% endif %}
+                    {% if t.adjuntos %}
+                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" style="font-size: 0.78rem; padding: 0.35rem 0.6rem;">
+                        <i class="fa-solid fa-paperclip me-1"></i>{{ t.adjuntos|length }}
+                    </span>
+                    {% endif %}
+                    {% if t.comentarios %}
+                    <span class="badge bg-primary-subtle text-primary" style="font-size: 0.78rem; padding: 0.35rem 0.6rem;">
+                        <i class="fa-solid fa-comments me-1"></i>{{ t.comentarios|length }}
+                    </span>
+                    {% elif t.notas_resolucion %}
+                    <span class="badge bg-primary-subtle text-primary" style="font-size: 0.78rem; padding: 0.35rem 0.6rem;">
+                        <i class="fa-solid fa-comment-dots me-1"></i>Con nota
+                    </span>
+                    {% endif %}
+                </div>
+
+                <!-- Responsable y Fecha con Hora -->
+                <div class="tmc-meta-bar">
+                    <div>
+                        <i class="fa-solid fa-user-check me-1 text-secondary"></i>
+                        <strong>{{ t.asignado.nombre.split()[0] if t.asignado else 'Sin asignar' }}</strong>
+                        {% if t.solicitante %}
+                        <span class="text-muted">· de {{ t.solicitante.nombre.split()[0] }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="text-muted font-mono" style="font-size: 0.82rem;">
+                        <i class="fa-regular fa-clock me-1"></i>{{ t.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}
+                    </div>
+                </div>
+
+                <!-- Botón táctil principal -->
+                <button type="button"
+                        class="btn w-100 mt-1 fw-bold rounded-4 {% if t.estado == 'Por Validar' and (t.validador_id == current_user.id or t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}btn-success text-white{% elif t.estado == 'Pendiente Cliente' and (t.responsable_entrega_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}btn-info text-dark{% elif t.estado == 'Requiere Ajustes' and t.asignado_id == current_user.id %}btn-danger text-white{% elif t.asignado_id == current_user.id and t.estado not in ['Resuelto', 'Pendiente Cliente'] %}btn-zenic{% else %}btn-zenic-outline{% endif %}"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalEditarTicket{{ t.id }}"
+                        style="min-height: 46px; font-size: 0.95rem;">
+                    {% if t.estado == 'Por Validar' and (t.validador_id == current_user.id or t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
+                    <i class="fa-solid fa-check-double me-1"></i>Validar / Revisar Ticket
+                    {% elif t.estado == 'Pendiente Cliente' and (t.responsable_entrega_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
+                    <i class="fa-solid fa-handshake me-1"></i>Registrar Entrega al Cliente
+                    {% elif t.estado == 'Requiere Ajustes' and t.asignado_id == current_user.id %}
+                    <i class="fa-solid fa-wrench me-1"></i>Ajustar / Reenviar
+                    {% elif t.estado == 'Resuelto' %}
+                    <i class="fa-solid fa-flag-checkered me-1"></i>Ver Ticket Finalizado
+                    {% elif t.asignado_id == current_user.id %}
+                    <i class="fa-solid fa-screwdriver-wrench me-1"></i>Gestionar / Resolver
+                    {% else %}
+                    <i class="fa-solid fa-eye me-1"></i>Ver / Gestionar Ticket
+                    {% endif %}
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div id="emptyTicketsMobileBox" class="ticket-mobile-card text-center py-5 text-muted" style="display: none;">
+            <i class="fa-solid fa-clipboard-check fs-1 d-block mb-2 opacity-25"></i>
+            <div style="font-size: 1rem; font-weight: 700;">No hay tickets en esta vista</div>
+            <div style="font-size: 0.88rem;">¡Todo está al día!</div>
+        </div>
+    </div>
+
+    <!-- ═══ VISTA ESCRITORIO / TABLET: TABLA COMPLETA (>= 768px) ═══ -->
+    <div class="table-responsive d-none d-md-block">
         <table class="table-tickets-clean" id="tablaTicketsPrincipal">
             <thead>
                 <tr>
@@ -1221,7 +1527,13 @@
         };
         Object.entries(tabMap).forEach(([key, btnId]) => {
             const btn = document.getElementById(btnId);
-            if (btn) btn.classList.toggle('active', viewName === key);
+            if (btn) {
+                const isActive = (viewName === key);
+                btn.classList.toggle('active', isActive);
+                if (isActive && window.innerWidth <= 768 && btn.scrollIntoView) {
+                    btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+            }
         });
         applyTicketSearch();
     }
@@ -1229,33 +1541,50 @@
     function applyTicketSearch() {
         const q = (document.getElementById('searchTicketsInput').value || '').toLowerCase();
         const cli = (document.getElementById('filterClienteTicket').value || '').toLowerCase();
-        let visibles = 0;
+        let visiblesDesktop = 0;
+        let visiblesMobile = 0;
 
-        document.querySelectorAll('#tablaTicketsPrincipal tbody tr.ticket-row').forEach(tr => {
-            const matchText = tr.textContent.toLowerCase().includes(q);
-            const matchCli = !cli || (tr.getAttribute('data-cliente') === cli);
+        function matchesElement(el) {
+            const matchText = el.textContent.toLowerCase().includes(q);
+            const matchCli = !cli || (el.getAttribute('data-cliente') === cli);
             let matchTab = true;
             if (currentTicketView === 'mis_asignados') {
-                matchTab = tr.getAttribute('data-es-mio') === '1';
+                matchTab = el.getAttribute('data-es-mio') === '1';
             } else if (currentTicketView === 'por_validar') {
-                matchTab = tr.getAttribute('data-por-validar') === '1';
+                matchTab = el.getAttribute('data-por-validar') === '1';
             } else if (currentTicketView === 'pendiente_cliente') {
-                matchTab = tr.getAttribute('data-pendiente-cliente') === '1';
+                matchTab = el.getAttribute('data-pendiente-cliente') === '1';
             } else if (currentTicketView === 'cerrados') {
-                matchTab = tr.getAttribute('data-cerrado') === '1';
+                matchTab = el.getAttribute('data-cerrado') === '1';
             }
+            return matchText && matchCli && matchTab;
+        }
 
-            if (matchText && matchCli && matchTab) {
+        document.querySelectorAll('#tablaTicketsPrincipal tbody tr.ticket-row').forEach(tr => {
+            if (matchesElement(tr)) {
                 tr.style.display = '';
-                visibles++;
+                visiblesDesktop++;
             } else {
                 tr.style.display = 'none';
             }
         });
 
+        document.querySelectorAll('#listaTicketsMovil .ticket-mobile-card[data-cliente]').forEach(card => {
+            if (matchesElement(card)) {
+                card.style.display = '';
+                visiblesMobile++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
         const emptyRow = document.getElementById('emptyTicketsFilterRow');
         if (emptyRow) {
-            emptyRow.style.display = (visibles === 0) ? '' : 'none';
+            emptyRow.style.display = (visiblesDesktop === 0) ? '' : 'none';
+        }
+        const emptyMobile = document.getElementById('emptyTicketsMobileBox');
+        if (emptyMobile) {
+            emptyMobile.style.display = (visiblesMobile === 0) ? '' : 'none';
         }
     }
 
