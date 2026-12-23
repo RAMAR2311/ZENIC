@@ -923,8 +923,25 @@
                 </div>
                 {% endif %}
 
-                <!-- Notas de Resolución o Respuesta de TI -->
-                {% if t.notas_resolucion %}
+                <!-- Historial / Notas de Resolución o Respuesta de TI -->
+                {% if t.comentarios %}
+                <div class="mb-2">
+                    <div class="fw-bold mb-2 text-muted" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em;">
+                        <i class="fa-solid fa-clock-rotate-left me-1"></i> Historial de Soluciones y Validaciones
+                    </div>
+                    <div class="d-flex flex-column gap-2">
+                        {% for c in t.comentarios %}
+                        <div class="p-2 rounded-3 border {% if c.tipo == 'validacion_ok' %}bg-success-subtle text-success-emphasis{% elif c.tipo == 'ajuste_solicitado' %}bg-danger-subtle text-danger-emphasis{% else %}bg-light{% endif %}" style="font-size: 0.84rem;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong>{{ c.autor.nombre if c.autor else 'Sistema' }} ({{ c.estado_resultante or c.tipo }})</strong>
+                                <span class="text-muted small">{{ c.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</span>
+                            </div>
+                            <div style="white-space: pre-wrap;">{{ c.mensaje }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% elif t.notas_resolucion %}
                 <div class="p-3 rounded-3 mb-2" style="background: #ECFDF5; border: 1px solid rgba(16, 185, 129, 0.35); color: #065F46;">
                     <div class="fw-bold mb-1" style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em;">
                         <i class="fa-solid fa-circle-check me-1"></i> Respuesta / Cambios Aplicados por TI

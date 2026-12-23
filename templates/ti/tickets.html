@@ -235,6 +235,13 @@
         border-radius: 12px;
         padding: 0.9rem 1.1rem;
     }
+    .comment-bubble-adjustment {
+        background: #FAF5FF;
+        border: 1px solid #D8B4FE;
+        border-left: 4px solid #7A3EB0;
+        border-radius: 12px;
+        padding: 0.9rem 1.1rem;
+    }
     .comment-bubble-validation-ok {
         background: #ECFDF5;
         border: 1px solid #A7F3D0;
@@ -249,6 +256,10 @@
         border-radius: 12px;
         padding: 0.9rem 1.1rem;
     }
+    .comment-title-sol { color: #1E40AF; font-size: 0.79rem; }
+    .comment-title-adj { color: #581C87; font-size: 0.79rem; }
+    .comment-title-ok  { color: #065F46; font-size: 0.79rem; }
+    .comment-title-fix { color: #991B1B; font-size: 0.79rem; }
 
     /* Selector de Estado Rápido en Línea desde la Tabla */
     .inline-status-select {
@@ -593,12 +604,14 @@
                     </td>
                     <td class="text-end" style="white-space: nowrap;">
                         <button type="button"
-                                class="btn btn-sm {% if t.estado == 'Por Validar' and (t.solicitante_id == current_user.id or current_user.rol == 'admin') %}btn-success text-white{% elif t.asignado_id == current_user.id and t.estado != 'Resuelto' %}btn-zenic{% else %}btn-zenic-outline{% endif %} rounded-pill px-3 py-1"
+                                class="btn btn-sm {% if t.estado == 'Por Validar' and (t.solicitante_id == current_user.id or current_user.rol == 'admin') %}btn-success text-white{% elif t.estado == 'Requiere Ajustes' and t.asignado_id == current_user.id %}btn-danger text-white{% elif t.asignado_id == current_user.id and t.estado != 'Resuelto' %}btn-zenic{% else %}btn-zenic-outline{% endif %} rounded-pill px-3 py-1"
                                 data-bs-toggle="modal"
                                 data-bs-target="#modalEditarTicket{{ t.id }}"
                                 style="font-size: 0.76rem; font-weight: 700;">
                             {% if t.estado == 'Por Validar' and (t.solicitante_id == current_user.id or current_user.rol == 'admin') %}
                             <i class="fa-solid fa-check-double me-1"></i>Validar / Revisar
+                            {% elif t.estado == 'Requiere Ajustes' and t.asignado_id == current_user.id %}
+                            <i class="fa-solid fa-wrench me-1"></i>Ajustar / Reenviar
                             {% elif t.estado == 'Resuelto' and (t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
                             <i class="fa-solid fa-rotate-left me-1"></i>Ver / Reabrir
                             {% elif t.asignado_id == current_user.id and t.estado != 'Resuelto' %}
@@ -777,7 +790,37 @@
                 </div>
                 {% endif %}
 
-                <!-- 2. Hilo de Comentarios: Solución del Responsable y Validación del Solicitante -->
+                <!-- 2. Historial Cronológico Completo: Soluciones, Ajustes y Validaciones -->
+                {% if t.comentarios %}
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        <i class="fa-solid fa-clock-rotate-left me-1" style="color: var(--zenic-purple-neural);"></i>
+                        Historial de Soluciones, Ajustes y Validaciones ({{ t.comentarios|length }})
+                    </label>
+                    <div class="d-flex flex-column gap-2">
+                        {% for c in t.comentarios %}
+                        {% set bubble_cls = 'comment-bubble-validation-ok' if c.tipo == 'validacion_ok' else ('comment-bubble-validation-fix' if c.tipo == 'ajuste_solicitado' else ('comment-bubble-adjustment' if c.tipo == 'ajuste_realizado' else 'comment-bubble-solution')) %}
+                        {% set title_cls = 'comment-title-ok' if c.tipo == 'validacion_ok' else ('comment-title-fix' if c.tipo == 'ajuste_solicitado' else ('comment-title-adj' if c.tipo == 'ajuste_realizado' else 'comment-title-sol')) %}
+                        {% set icon_cls = 'fa-circle-check' if c.tipo == 'validacion_ok' else ('fa-rotate-left' if c.tipo == 'ajuste_solicitado' else ('fa-wrench' if c.tipo == 'ajuste_realizado' else 'fa-screwdriver-wrench')) %}
+                        {% set tipo_texto = 'Validación Aprobada' if c.tipo == 'validacion_ok' else ('Ajustes Solicitados' if c.tipo == 'ajuste_solicitado' else ('Resumen de Ajustes' if c.tipo == 'ajuste_realizado' else 'Solución Reportada')) %}
+                        <div class="{{ bubble_cls }}">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                                <strong class="{{ title_cls }}">
+                                    <i class="fa-solid {{ icon_cls }} me-1"></i>{{ tipo_texto }} — {{ c.autor.nombre if c.autor else 'Sistema' }}
+                                </strong>
+                                <div class="d-flex align-items-center gap-1">
+                                    {% if c.estado_resultante %}
+                                    <span class="badge bg-white text-dark border" style="font-size: 0.66rem;">{{ c.estado_resultante }}</span>
+                                    {% endif %}
+                                    <span class="text-muted" style="font-size: 0.68rem;">{{ c.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</span>
+                                </div>
+                            </div>
+                            <div style="font-size: 0.87rem; white-space: pre-wrap; color: #0F172A;">{{ c.mensaje }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
                 {% if t.notas_resolucion %}
                 <div class="comment-bubble-solution mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-1">
@@ -804,15 +847,22 @@
                     <div style="font-size: 0.88rem; white-space: pre-wrap;">{{ t.notas_validacion }}</div>
                 </div>
                 {% endif %}
+                {% endif %}
 
                 <div class="row g-3 mt-1">
-                    <!-- BLOQUE A: PARA LA PERSONA ASIGNADA (Reportar avance o solución) -->
+                    <!-- BLOQUE A: PARA LA PERSONA ASIGNADA (Reportar avance, solución o ajustes) -->
                     <div class="col-12 {% if t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas'] %}col-md-6{% endif %}">
                         <div class="p-3 rounded-3 h-100" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
                             <h6 class="fw-bold mb-2" style="font-size: 0.85rem; color: #0F172A;">
                                 <i class="fa-solid fa-user-gear me-1" style="color: var(--zenic-purple-neural);"></i>
                                 1. Panel del Responsable Asignado
                             </h6>
+                            {% if t.estado == 'Requiere Ajustes' %}
+                            <div class="p-2 rounded-2 mb-2 small" style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; font-size: 0.75rem;">
+                                <i class="fa-solid fa-rotate-left me-1"></i>
+                                <strong>Ajustes pendientes:</strong> Escribe el resumen de lo corregido y vuelve a enviarlo a validación. Todo el historial anterior se conservará intacto.
+                            </div>
+                            {% endif %}
                             <form action="{{ url_for('ti_bp.actualizar_ticket', ticket_id=t.id) }}" method="POST">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <div class="mb-2">
@@ -820,6 +870,9 @@
                                     <select name="estado" class="form-select form-select-sm fw-semibold">
                                         <option value="Pendiente" {% if t.estado == 'Pendiente' %}selected{% endif %}>⏳ Pendiente</option>
                                         <option value="En Desarrollo" {% if t.estado == 'En Desarrollo' %}selected{% endif %}>🛠️ En Desarrollo / Trabajando</option>
+                                        {% if t.estado == 'Requiere Ajustes' %}
+                                        <option value="Requiere Ajustes" selected>🔄 Requiere Ajustes (En corrección)</option>
+                                        {% endif %}
                                         <option value="Por Validar" {% if t.estado == 'Por Validar' %}selected{% endif %}>✅ Ya Solucionado (Enviar a Validación)</option>
                                         {% if current_user.rol in ['admin', 'operaciones_finanzas'] or t.solicitante_id == current_user.id %}
                                         <option value="Resuelto" {% if t.estado == 'Resuelto' %}selected{% endif %}>🏁 Resuelto Definitivo</option>
@@ -840,14 +893,32 @@
                                 {% endif %}
 
                                 <div class="mb-3">
-                                    <label class="form-label fw-bold">Comentario de Solución / Qué se hizo *</label>
+                                    <label class="form-label fw-bold">
+                                        {% if t.estado == 'Requiere Ajustes' or t.notas_resolucion or t.comentarios %}
+                                        Nuevo Resumen de Ajustes / Solución
+                                        {% else %}
+                                        Comentario de Solución / Qué se hizo *
+                                        {% endif %}
+                                    </label>
                                     <textarea name="notas_resolucion" class="form-control form-control-sm" rows="3"
-                                              placeholder="Escribe aquí qué hiciste o cómo lo solucionaste para que quien lo asignó pueda validarlo...">{{ t.notas_resolucion or '' }}</textarea>
+                                              placeholder="{% if t.estado == 'Requiere Ajustes' or t.notas_resolucion or t.comentarios %}Escribe aquí el resumen de los ajustes realizados. Se agregará al historial sin borrar la información previa...{% else %}Escribe aquí qué hiciste o cómo lo solucionaste para que quien lo asignó pueda validarlo...{% endif %}"></textarea>
+                                    <div class="form-text" style="font-size: 0.7rem;">
+                                        Se agrega como una nueva entrada en el historial sin borrar lo anterior.
+                                    </div>
                                 </div>
 
+                                {% if t.estado == 'Requiere Ajustes' %}
+                                <button type="submit" name="estado_override" value="Por Validar" class="btn btn-sm btn-zenic w-100 py-2 mb-2">
+                                    <i class="fa-solid fa-paper-plane me-1"></i>Guardar Ajustes y Enviar a Validación
+                                </button>
+                                <button type="submit" class="btn btn-sm btn-zenic-outline w-100 py-1">
+                                    <i class="fa-solid fa-floppy-disk me-1"></i>Solo Guardar según Estado
+                                </button>
+                                {% else %}
                                 <button type="submit" class="btn btn-sm btn-zenic w-100 py-2">
                                     <i class="fa-solid fa-paper-plane me-1"></i>Guardar Estado y Comentario
                                 </button>
+                                {% endif %}
                             </form>
                         </div>
                     </div>
@@ -871,9 +942,12 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label class="form-label fw-bold">Comentario de Validación / Qué falta revisar</label>
+                                    <label class="form-label fw-bold">Nueva Observación / Validación</label>
                                     <textarea name="notas_validacion" class="form-control form-control-sm" rows="4"
-                                              placeholder="Deja tu comentario confirmando que quedó bien o indicando qué detalles hay que revisar...">{{ t.notas_validacion or '' }}</textarea>
+                                              placeholder="Deja tu comentario confirmando que quedó bien o indicando qué nuevos ajustes se requieren (no borra comentarios previos)..."></textarea>
+                                    <div class="form-text" style="font-size: 0.7rem;">
+                                        Tu observación se suma al historial del ticket sin sobrescribir revisiones anteriores.
+                                    </div>
                                 </div>
 
                                 <button type="submit" class="btn btn-sm btn-success text-white fw-bold w-100 py-2">

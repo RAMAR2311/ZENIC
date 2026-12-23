@@ -453,6 +453,31 @@ class TicketCambio(db.Model):
     local = db.relationship("Local", backref=db.backref("tickets", lazy=True))
     solicitante = db.relationship("User", foreign_keys=[solicitante_id], backref=db.backref("tickets_solicitados", lazy=True))
     asignado = db.relationship("User", foreign_keys=[asignado_id], backref=db.backref("tickets_asignados", lazy=True))
+    comentarios = db.relationship(
+        "TicketComentario",
+        backref="ticket",
+        lazy=True,
+        order_by="TicketComentario.fecha_creacion.asc(), TicketComentario.id.asc()",
+        cascade="all, delete-orphan"
+    )
+
+
+class TicketComentario(db.Model):
+    """
+    Historial cronológico completo de soluciones, resúmenes de ajustes y validaciones
+    de un ticket, evitando que nuevas iteraciones sobrescriban la información previa.
+    """
+    __tablename__ = "tickets_comentarios"
+
+    id = db.Column(db.Integer, primary_key=True)
+    ticket_id = db.Column(db.Integer, db.ForeignKey("tickets_cambio.id", ondelete="CASCADE"), nullable=False, index=True)
+    autor_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    tipo = db.Column(db.String(30), nullable=False, default="comentario")  # 'solucion', 'ajuste_realizado', 'ajuste_solicitado', 'validacion_ok', 'comentario'
+    estado_resultante = db.Column(db.String(30), nullable=True)
+    mensaje = db.Column(db.Text, nullable=False)
+    fecha_creacion = db.Column(db.DateTime, default=obtener_hora_bogota)
+
+    autor = db.relationship("User", foreign_keys=[autor_id])
 
 
 # ─────────────────────────────────────────────────────────────────────────────

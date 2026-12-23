@@ -17,7 +17,7 @@ from werkzeug.utils import secure_filename
 from flask import Blueprint, render_template, request, flash, redirect, url_for, abort, current_app, jsonify
 from flask_login import login_required, current_user
 
-from models import db, TicketCambio, Local, User, BitacoraCliente, obtener_hora_bogota
+from models import db, TicketCambio, TicketComentario, Local, User, BitacoraCliente, obtener_hora_bogota
 from decorators import ti_required, tickets_access_required, admin_required
 
 ti_bp = Blueprint("ti_bp", __name__, url_prefix="/ti")
@@ -277,6 +277,35 @@ def nuevo_ticket():
     return redirect(url_for("ti_bp.tickets"))
 
 
+def _archivar_notas_legacy_si_faltan(ticket):
+    """
+    Si un ticket anterior a la tabla de historial tiene notas en las columnas resumen
+    y aún no tiene registros en tickets_comentarios, las archiva antes de agregar una nueva entrada.
+    """
+    if ticket.comentarios:
+        return
+
+    if ticket.notas_resolucion and ticket.notas_resolucion.strip():
+        db.session.add(TicketComentario(
+            ticket_id=ticket.id,
+            autor_id=ticket.asignado_id,
+            tipo="solucion",
+            estado_resultante="Por Validar",
+            mensaje=ticket.notas_resolucion.strip(),
+            fecha_creacion=ticket.fecha_creacion or obtener_hora_bogota(),
+        ))
+
+    if ticket.notas_validacion and ticket.notas_validacion.strip():
+        db.session.add(TicketComentario(
+            ticket_id=ticket.id,
+            autor_id=ticket.solicitante_id,
+            tipo="validacion_ok" if ticket.validado_por_solicitante else "ajuste_solicitado",
+            estado_resultante=ticket.estado,
+            mensaje=ticket.notas_validacion.strip(),
+            fecha_creacion=ticket.fecha_actualizacion or obtener_hora_bogota(),
+        ))
+
+
 @ti_bp.route("/tickets/<int:ticket_id>/actualizar", methods=["POST"])
 @login_required
 @tickets_access_required
@@ -285,11 +314,13 @@ def actualizar_ticket(ticket_id):
     Permite a la persona asignada (de cualquier perfil) o a TI/Admin/Solicitante:
     - Cambiar el estado del ticket (ej. 'En Desarrollo', 'Por Validar')
     - Reasignar responsable si aplica
-    - Dejar su comentario de solución después de realizar el cambio
+    - Agregar un nuevo resumen de solución o de ajustes al historial sin borrar lo anterior
     """
     ticket = TicketCambio.query.get_or_404(ticket_id)
+    estado_anterior = ticket.estado
 
-    nuevo_estado = request.form.get("estado")
+    estado_override = request.form.get("estado_override", "").strip()
+    nuevo_estado = estado_override or request.form.get("estado", "").strip()
     asignado_id = request.form.get("asignado_id")
     notas = request.form.get("notas_resolucion")
 
@@ -307,11 +338,34 @@ def actualizar_ticket(ticket_id):
         ticket.asignado_id = int(asignado_id) if (asignado_id and asignado_id.strip()) else None
 
     if notas is not None and notas.strip():
-        ticket.notas_resolucion = notas.strip()
+        texto_nota = notas.strip()
+        _archivar_notas_legacy_si_faltan(ticket)
+        es_ajuste = (estado_anterior == "Requiere Ajustes") or any(
+            c.tipo in ("solucion", "ajuste_realizado", "ajuste_solicitado") for c in ticket.comentarios
+        )
+        db.session.add(TicketComentario(
+            ticket_id=ticket.id,
+            autor_id=current_user.id,
+            tipo="ajuste_realizado" if es_ajuste else "solucion",
+            estado_resultante=ticket.estado,
+            mensaje=texto_nota,
+            fecha_creacion=obtener_hora_bogota(),
+        ))
+        ticket.notas_resolucion = texto_nota
 
     notas_val = request.form.get("notas_validacion")
     if notas_val is not None and notas_val.strip():
-        ticket.notas_validacion = notas_val.strip()
+        texto_val = notas_val.strip()
+        _archivar_notas_legacy_si_faltan(ticket)
+        db.session.add(TicketComentario(
+            ticket_id=ticket.id,
+            autor_id=current_user.id,
+            tipo="validacion_ok" if ticket.estado == "Resuelto" else "ajuste_solicitado",
+            estado_resultante=ticket.estado,
+            mensaje=texto_val,
+            fecha_creacion=obtener_hora_bogota(),
+        ))
+        ticket.notas_validacion = texto_val
 
     if ticket.local_id:
         db.session.add(BitacoraCliente(
@@ -319,7 +373,7 @@ def actualizar_ticket(ticket_id):
             user_id=current_user.id,
             tipo="Ticket",
             titulo=f"Ticket #{ticket.id} pasó a «{ticket.estado}» por {current_user.nombre.split()[0]}",
-            detalle=ticket.notas_resolucion or f"Actualización en ticket ({ticket.titulo})."
+            detalle=(notas.strip() if notas and notas.strip() else ticket.notas_resolucion) or f"Actualización en ticket ({ticket.titulo})."
         ))
 
     db.session.commit()
@@ -415,20 +469,35 @@ def validar_ticket(ticket_id):
     decision = request.form.get("decision", "aprobar").strip() # 'aprobar' o 'revisar'
     comentario = request.form.get("notas_validacion", "").strip()
 
+    _archivar_notas_legacy_si_faltan(ticket)
+
     if decision == "aprobar":
         ticket.estado = "Resuelto"
         ticket.validado_por_solicitante = True
         ticket.fecha_cierre = obtener_hora_bogota()
-        ticket.notas_validacion = comentario or "Validado y aprobado conforme por el solicitante."
+        texto_val = comentario or "Validado y aprobado conforme por el solicitante."
+        ticket.notas_validacion = texto_val
+        tipo_val = "validacion_ok"
         msg_flash = f"✅ Ticket #{ticket.id} validado y cerrado exitosamente como Resuelto."
         cat_flash = "success"
     else:
         ticket.estado = "Requiere Ajustes"
         ticket.validado_por_solicitante = False
         ticket.fecha_cierre = None
-        ticket.notas_validacion = comentario or "Se requiere revisar algunos detalles adicionales."
+        texto_val = comentario or "Se requiere revisar algunos detalles adicionales."
+        ticket.notas_validacion = texto_val
+        tipo_val = "ajuste_solicitado"
         msg_flash = f"🔄 Se solicitaron ajustes en el Ticket #{ticket.id}. El responsable ha sido notificado."
         cat_flash = "info"
+
+    db.session.add(TicketComentario(
+        ticket_id=ticket.id,
+        autor_id=current_user.id,
+        tipo=tipo_val,
+        estado_resultante=ticket.estado,
+        mensaje=texto_val,
+        fecha_creacion=obtener_hora_bogota(),
+    ))
 
     if ticket.local_id:
         db.session.add(BitacoraCliente(

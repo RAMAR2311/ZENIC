@@ -50,7 +50,9 @@ class ZenicQATestCase(unittest.TestCase):
             db.session.add(cls.admin_jhon)
             db.session.commit()
 
-        cls.user_santiago = User.query.filter_by(email="santiago.mkt@zenic.co").first()
+        cls.user_santiago = User.query.filter(
+            User.email.in_(["santiago.mkt@zenic.co", "santiago.qa@zenic.co"])
+        ).first()
         if not cls.user_santiago:
             cls.user_santiago = User(
                 nombre="Santiago Mkt", email="santiago.qa@zenic.co",
@@ -334,43 +336,78 @@ class ZenicQATestCase(unittest.TestCase):
                 )
 
     def test_11_flujo_tickets_inline_validacion_y_pwa_responsive(self):
-        """QA 3.2: Verificar cambio de estado inline en tickets, devolución a Requiere Ajustes y diseño responsive/PWA."""
+        """QA 3.2: Verificar cambio de estado inline en tickets, devolución a Requiere Ajustes, historial sin borrado y diseño responsive/PWA."""
         self.login_as(self.admin_jhon)
-        ticket = TicketCambio.query.first()
-        self.assertIsNotNone(ticket)
-        estado_original = ticket.estado
-
-        # 1. Cambio de estado directo inline vía AJAX a 'En Desarrollo'
-        r_inline = self.client.post(
-            f"/ti/tickets/{ticket.id}/actualizar",
-            data={"estado": "En Desarrollo"},
-            headers={"X-Requested-With": "XMLHttpRequest"}
+        ticket_temp = TicketCambio(
+            titulo="Ticket QA Flujo Ajustes",
+            descripcion="Verificacion de multiples rondas sin borrar historial.",
+            solicitante_id=self.admin_jhon.id,
+            asignado_id=self.admin_jhon.id,
+            estado="Pendiente",
+            notas_resolucion="Solucion legacy previa",
         )
-        self.assertEqual(r_inline.status_code, 200)
-        self.assertEqual(r_inline.get_json()["estado"], "En Desarrollo")
-
-        # 2. Devolver ticket para revisión ('Requiere Ajustes') y verificar notificación
-        r_rev = self.client.post(
-            f"/ti/tickets/{ticket.id}/validar",
-            data={"decision": "revisar", "notas_validacion": "Revisar ajuste visual en móvil"},
-            follow_redirects=True
-        )
-        self.assertEqual(r_rev.status_code, 200)
-        db.session.refresh(ticket)
-        self.assertEqual(ticket.estado, "Requiere Ajustes")
-        self.assertIn("Revisar ajuste visual", ticket.notas_validacion)
-
-        # Restaurar estado original
-        ticket.estado = estado_original
+        db.session.add(ticket_temp)
         db.session.commit()
+        ticket_id = ticket_temp.id
 
-        # 3. Verificar meta tags responsive (celular/tablet/PC) y barra móvil PWA
-        r_page = self.client.get("/ti/tickets")
-        html = r_page.data.decode("utf-8")
-        self.assertIn('name="viewport" content="width=device-width, initial-scale=1.0"', html)
-        self.assertIn('rel="manifest" href="/manifest.json"', html)
-        self.assertIn('class="mobile-bottom-nav', html)
-        self.assertIn('handleInlineTicketStatus(this)', html)
+        try:
+            # 1. Cambio de estado directo inline vía AJAX a 'En Desarrollo' y primer resumen a 'Por Validar'
+            r_inline = self.client.post(
+                f"/ti/tickets/{ticket_id}/actualizar",
+                data={"estado": "En Desarrollo"},
+                headers={"X-Requested-With": "XMLHttpRequest"}
+            )
+            self.assertEqual(r_inline.status_code, 200)
+            self.assertEqual(r_inline.get_json()["estado"], "En Desarrollo")
+
+            r_sol1 = self.client.post(
+                f"/ti/tickets/{ticket_id}/actualizar",
+                data={"estado": "Por Validar", "notas_resolucion": "Solucion inicial v1"},
+                follow_redirects=True
+            )
+            self.assertEqual(r_sol1.status_code, 200)
+
+            # 2. Devolver ticket para revisión ('Requiere Ajustes') y verificar notificación
+            r_rev = self.client.post(
+                f"/ti/tickets/{ticket_id}/validar",
+                data={"decision": "revisar", "notas_validacion": "Revisar ajuste visual en móvil"},
+                follow_redirects=True
+            )
+            self.assertEqual(r_rev.status_code, 200)
+            db.session.refresh(ticket_temp)
+            self.assertEqual(ticket_temp.estado, "Requiere Ajustes")
+            self.assertIn("Revisar ajuste visual", ticket_temp.notas_validacion)
+
+            # 3. Enviar resumen de ajustes realizados y reenviar a validación sin borrar el historial previo
+            r_aj = self.client.post(
+                f"/ti/tickets/{ticket_id}/actualizar",
+                data={"estado_override": "Por Validar", "notas_resolucion": "Ajuste visual corregido en v2"},
+                follow_redirects=True
+            )
+            self.assertEqual(r_aj.status_code, 200)
+            html_aj = r_aj.data.decode("utf-8")
+            db.session.refresh(ticket_temp)
+            self.assertEqual(ticket_temp.estado, "Por Validar")
+            self.assertIn("Ajuste visual corregido en v2", ticket_temp.notas_resolucion)
+            # Verificar que toda la información previa (legacy, v1, ajuste solicitado, v2) permanece intacta en el historial
+            self.assertIn("Solucion legacy previa", html_aj)
+            self.assertIn("Solucion inicial v1", html_aj)
+            self.assertIn("Revisar ajuste visual en móvil", html_aj)
+            self.assertIn("Ajuste visual corregido en v2", html_aj)
+            self.assertGreaterEqual(len(ticket_temp.comentarios), 4)
+
+            # 4. Verificar meta tags responsive (celular/tablet/PC) y barra móvil PWA
+            r_page = self.client.get("/ti/tickets")
+            html = r_page.data.decode("utf-8")
+            self.assertIn('name="viewport" content="width=device-width, initial-scale=1.0"', html)
+            self.assertIn('rel="manifest" href="/manifest.json"', html)
+            self.assertIn('class="mobile-bottom-nav', html)
+            self.assertIn('handleInlineTicketStatus(this)', html)
+        finally:
+            t_del = db.session.get(TicketCambio, ticket_id)
+            if t_del:
+                db.session.delete(t_del)
+                db.session.commit()
 
 
 if __name__ == "__main__":
