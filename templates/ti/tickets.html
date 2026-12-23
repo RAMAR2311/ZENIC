@@ -90,6 +90,20 @@
         box-shadow: 0 6px 14px rgba(16, 185, 129, 0.3);
     }
 
+    /* 5. Pendiente Revisión con Cliente (Teal / Índigo) */
+    .tkpi-teal {
+        background: linear-gradient(155deg, #FFFFFF 0%, #F0FDFA 100%);
+        border: 1px solid rgba(13, 148, 136, 0.32);
+        box-shadow: 0 8px 20px -6px rgba(13, 148, 136, 0.14);
+    }
+    .tkpi-teal::before { background: linear-gradient(90deg, #0D9488 0%, #06B6D4 100%); }
+    .tkpi-teal .tk-val { color: #115E59; }
+    .tkpi-teal .tk-icon {
+        background: linear-gradient(135deg, #0D9488 0%, #06B6D4 100%);
+        color: #FFFFFF;
+        box-shadow: 0 6px 14px rgba(13, 148, 136, 0.3);
+    }
+
     .tk-lbl {
         font-size: 0.71rem;
         font-weight: 800;
@@ -340,6 +354,11 @@
         color: #B91C1C !important;
         border: 1px solid #FCA5A5 !important;
     }
+    .status-pill-cliente {
+        background-color: #F0FDFA !important;
+        color: #0F766E !important;
+        border: 1px solid #99F6E4 !important;
+    }
     .status-pill-resuelto {
         background-color: #ECFDF5 !important;
         color: #047857 !important;
@@ -406,10 +425,10 @@
 </div>
 {% endif %}
 
-<!-- ═══ 4 TARJETAS KPI ESTILIZADAS ══════════════════════════════════════ -->
-<div class="row g-3 mb-4">
+<!-- ═══ 5 TARJETAS KPI ESTILIZADAS ══════════════════════════════════════ -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-4">
     <!-- 1. Mis Tickets Pendientes -->
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col">
         <div class="tk-kpi-card tkpi-purple" onclick="switchTicketView('mis_asignados')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
@@ -428,7 +447,7 @@
     </div>
 
     <!-- 2. Listos Por Validar -->
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col">
         <div class="tk-kpi-card tkpi-blue" onclick="switchTicketView('por_validar')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
@@ -440,14 +459,33 @@
                 </div>
             </div>
             <div class="tk-sub">
-                <span>Solucionados esperando revisión</span>
+                <span>Solucionados en revisión</span>
                 <span class="badge bg-primary-subtle text-primary">Por Validar</span>
             </div>
         </div>
     </div>
 
-    <!-- 3. Tickets en Cola General -->
-    <div class="col-12 col-sm-6 col-xl-3">
+    <!-- 3. Pendiente de Revisión con Cliente -->
+    <div class="col">
+        <div class="tk-kpi-card tkpi-teal" onclick="switchTicketView('pendiente_cliente')">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="tk-lbl">Pendiente Revisión Cliente</div>
+                    <div class="tk-val">{{ total_pendiente_cliente }}</div>
+                </div>
+                <div class="tk-icon">
+                    <i class="fa-solid fa-handshake"></i>
+                </div>
+            </div>
+            <div class="tk-sub">
+                <span>Listos para presentar</span>
+                <span class="badge bg-info-subtle text-info-emphasis">Entrega</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Tickets en Cola General -->
+    <div class="col">
         <div class="tk-kpi-card tkpi-amber" onclick="switchTicketView('todos')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
@@ -459,7 +497,7 @@
                 </div>
             </div>
             <div class="tk-sub">
-                <span>Pendientes o con ajustes</span>
+                <span>Pendientes o novedades</span>
                 {% if total_urgentes > 0 %}
                 <span class="badge bg-danger-subtle text-danger">{{ total_urgentes }} Urgente(s)</span>
                 {% else %}
@@ -469,12 +507,12 @@
         </div>
     </div>
 
-    <!-- 4. Resueltos & Validados -->
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="tk-kpi-card tkpi-emerald" onclick="switchTicketView('todos')">
+    <!-- 5. Tickets Cerrados Completos -->
+    <div class="col">
+        <div class="tk-kpi-card tkpi-emerald" onclick="switchTicketView('cerrados')">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="tk-lbl">Resueltos & Validados</div>
+                    <div class="tk-lbl">Tickets Cerrados Completos</div>
                     <div class="tk-val">{{ total_resueltos }}</div>
                 </div>
                 <div class="tk-icon">
@@ -482,8 +520,8 @@
                 </div>
             </div>
             <div class="tk-sub">
-                <span>Aprobados con visto bueno</span>
-                <span class="badge bg-success-subtle text-success">Cerrados</span>
+                <span>Presentados y finalizados</span>
+                <span class="badge bg-success-subtle text-success">Finalizados</span>
             </div>
         </div>
     </div>
@@ -492,7 +530,7 @@
 <!-- ═══ PANEL PRINCIPAL DE TICKETS CON PESTAÑAS ═════════════════════════ -->
 <div class="tickets-main-panel">
     <div class="tickets-toolbar">
-        <!-- Pestañas: Mis Tickets Pendientes / Por Validar / Todos -->
+        <!-- Pestañas: Mis Tickets / Por Validar / Pendiente Cliente / Cerrados / Todos -->
         <div class="zenic-seg-tabs" role="tablist">
             <button type="button" class="zenic-tab-btn {% if vista_activa == 'mis_asignados' %}active{% endif %}"
                     id="tabBtnMisAsignados" onclick="switchTicketView('mis_asignados')">
@@ -509,6 +547,24 @@
                 Por Validar (Mi Visto Bueno)
                 <span class="badge rounded-pill {% if por_validar_mios|length > 0 %}bg-warning text-dark{% else %}bg-light text-secondary border{% endif %}">
                     {{ por_validar_mios|length }}
+                </span>
+            </button>
+
+            <button type="button" class="zenic-tab-btn {% if vista_activa == 'pendiente_cliente' %}active{% endif %}"
+                    id="tabBtnPendienteCliente" onclick="switchTicketView('pendiente_cliente')">
+                <i class="fa-solid fa-handshake"></i>
+                Pendiente de Revisión con Cliente
+                <span class="badge rounded-pill {% if pendientes_cliente|length > 0 %}bg-info text-dark{% else %}bg-light text-secondary border{% endif %}">
+                    {{ pendientes_cliente|length }}
+                </span>
+            </button>
+
+            <button type="button" class="zenic-tab-btn {% if vista_activa == 'cerrados' %}active{% endif %}"
+                    id="tabBtnCerrados" onclick="switchTicketView('cerrados')">
+                <i class="fa-solid fa-circle-check"></i>
+                Tickets Cerrados Completos
+                <span class="badge rounded-pill {% if cerrados_completos|length > 0 %}bg-success{% else %}bg-light text-secondary border{% endif %}">
+                    {{ cerrados_completos|length }}
                 </span>
             </button>
 
@@ -556,10 +612,14 @@
             <tbody>
                 {% for t in tickets %}
                 {% set es_mio_pendiente = (t.asignado_id == current_user.id and t.estado in ['Pendiente', 'En Desarrollo', 'Requiere Ajustes']) %}
-                {% set es_mio_por_validar = ((t.solicitante_id == current_user.id or current_user.rol == 'admin') and t.estado == 'Por Validar') %}
+                {% set es_mio_por_validar = ((t.validador_id == current_user.id or (not t.validador_id and t.solicitante_id == current_user.id) or current_user.rol == 'admin') and t.estado == 'Por Validar') %}
+                {% set es_pendiente_cliente = (t.estado == 'Pendiente Cliente') %}
+                {% set es_cerrado = (t.estado == 'Resuelto') %}
                 <tr class="ticket-row"
                     data-es-mio="{{ '1' if es_mio_pendiente else '0' }}"
                     data-por-validar="{{ '1' if es_mio_por_validar else '0' }}"
+                    data-pendiente-cliente="{{ '1' if es_pendiente_cliente else '0' }}"
+                    data-cerrado="{{ '1' if es_cerrado else '0' }}"
                     data-cliente="{{ (t.local.nombre_marca if t.local else 'interno') | lower }}">
                     <td class="font-mono fw-bold text-secondary">#{{ t.id }}</td>
                     <td>
@@ -607,8 +667,20 @@
                         {% endif %}
                     </td>
                     <td>
-                        {% set cls_estado = 'status-pill-resuelto' if t.estado == 'Resuelto' else ('status-pill-validar' if t.estado == 'Por Validar' else ('status-pill-ajustes' if t.estado == 'Requiere Ajustes' else ('status-pill-desarrollo' if t.estado == 'En Desarrollo' else 'status-pill-pendiente'))) %}
-                        {% set puede_validar_ticket = (t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
+                        {% if t.estado == 'Resuelto' %}
+                        <span class="badge rounded-pill status-pill-resuelto px-3 py-2" style="font-size: 0.74rem; font-weight: 700;">
+                            🏁 Finalizado{% if t.fecha_presentacion_cliente %} · {{ t.fecha_presentacion_cliente.strftime('%d/%m') }}{% endif %}
+                        </span>
+                        {% elif t.estado == 'Pendiente Cliente' %}
+                        <button type="button"
+                                class="badge rounded-pill status-pill-cliente px-3 py-2 border-0"
+                                data-bs-toggle="modal" data-bs-target="#modalEditarTicket{{ t.id }}"
+                                style="font-size: 0.74rem; font-weight: 700; cursor: pointer;"
+                                title="Clic para registrar entrega al cliente">
+                            🤝 Pendiente Cliente
+                        </button>
+                        {% else %}
+                        {% set cls_estado = 'status-pill-validar' if t.estado == 'Por Validar' else ('status-pill-ajustes' if t.estado == 'Requiere Ajustes' else ('status-pill-desarrollo' if t.estado == 'En Desarrollo' else 'status-pill-pendiente')) %}
                         <select class="form-select form-select-sm inline-status-select {{ cls_estado }}"
                                 data-ticket-id="{{ t.id }}"
                                 data-prev-estado="{{ t.estado }}"
@@ -616,14 +688,12 @@
                                 title="Cambiar estado rápidamente desde aquí">
                             <option value="Pendiente" {% if t.estado == 'Pendiente' %}selected{% endif %}>⏳ Pendiente</option>
                             <option value="En Desarrollo" {% if t.estado == 'En Desarrollo' %}selected{% endif %}>&lt;/&gt; En Desarrollo</option>
+                            {% if t.estado == 'Requiere Ajustes' %}
+                            <option value="Requiere Ajustes" selected>🔄 Requiere Ajustes</option>
+                            {% endif %}
                             <option value="Por Validar" {% if t.estado == 'Por Validar' %}selected{% endif %}>📋 Ya Solucionado (Por Validar)</option>
-                            {% if puede_validar_ticket or t.estado == 'Requiere Ajustes' %}
-                            <option value="Requiere Ajustes" {% if t.estado == 'Requiere Ajustes' %}selected{% endif %}>🔄 Requiere Ajustes (Revisar)</option>
-                            {% endif %}
-                            {% if puede_validar_ticket or t.estado == 'Resuelto' %}
-                            <option value="Resuelto" {% if t.estado == 'Resuelto' %}selected{% endif %}>✅ Validado & Resuelto</option>
-                            {% endif %}
                         </select>
+                        {% endif %}
                     </td>
                     <td>
                         {% if t.asignado %}
@@ -646,17 +716,19 @@
                     </td>
                     <td class="text-end" style="white-space: nowrap;">
                         <button type="button"
-                                class="btn btn-sm {% if t.estado == 'Por Validar' and (t.solicitante_id == current_user.id or current_user.rol == 'admin') %}btn-success text-white{% elif t.estado == 'Requiere Ajustes' and t.asignado_id == current_user.id %}btn-danger text-white{% elif t.asignado_id == current_user.id and t.estado != 'Resuelto' %}btn-zenic{% else %}btn-zenic-outline{% endif %} rounded-pill px-3 py-1"
+                                class="btn btn-sm {% if t.estado == 'Por Validar' and (t.validador_id == current_user.id or t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}btn-success text-white{% elif t.estado == 'Pendiente Cliente' and (t.responsable_entrega_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}btn-info text-dark{% elif t.estado == 'Requiere Ajustes' and t.asignado_id == current_user.id %}btn-danger text-white{% elif t.asignado_id == current_user.id and t.estado not in ['Resuelto', 'Pendiente Cliente'] %}btn-zenic{% else %}btn-zenic-outline{% endif %} rounded-pill px-3 py-1"
                                 data-bs-toggle="modal"
                                 data-bs-target="#modalEditarTicket{{ t.id }}"
                                 style="font-size: 0.76rem; font-weight: 700;">
-                            {% if t.estado == 'Por Validar' and (t.solicitante_id == current_user.id or current_user.rol == 'admin') %}
+                            {% if t.estado == 'Por Validar' and (t.validador_id == current_user.id or t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
                             <i class="fa-solid fa-check-double me-1"></i>Validar / Revisar
+                            {% elif t.estado == 'Pendiente Cliente' and (t.responsable_entrega_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
+                            <i class="fa-solid fa-handshake me-1"></i>Entrega Cliente
                             {% elif t.estado == 'Requiere Ajustes' and t.asignado_id == current_user.id %}
                             <i class="fa-solid fa-wrench me-1"></i>Ajustar / Reenviar
-                            {% elif t.estado == 'Resuelto' and (t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
-                            <i class="fa-solid fa-rotate-left me-1"></i>Ver / Reabrir
-                            {% elif t.asignado_id == current_user.id and t.estado != 'Resuelto' %}
+                            {% elif t.estado == 'Resuelto' %}
+                            <i class="fa-solid fa-flag-checkered me-1"></i>Ver Finalizado
+                            {% elif t.asignado_id == current_user.id %}
                             <i class="fa-solid fa-screwdriver-wrench me-1"></i>Resolver
                             {% else %}
                             <i class="fa-solid fa-eye me-1"></i>Ver / Gestionar
@@ -844,10 +916,10 @@
                     </label>
                     <div class="d-flex flex-column gap-2" id="listaComentariosTicket{{ t.id }}">
                         {% for c in t.comentarios %}
-                        {% set bubble_cls = 'comment-bubble-validation-ok' if c.tipo == 'validacion_ok' else ('comment-bubble-validation-fix' if c.tipo == 'ajuste_solicitado' else ('comment-bubble-adjustment' if c.tipo == 'ajuste_realizado' else 'comment-bubble-solution')) %}
-                        {% set title_cls = 'comment-title-ok' if c.tipo == 'validacion_ok' else ('comment-title-fix' if c.tipo == 'ajuste_solicitado' else ('comment-title-adj' if c.tipo == 'ajuste_realizado' else 'comment-title-sol')) %}
-                        {% set icon_cls = 'fa-circle-check' if c.tipo == 'validacion_ok' else ('fa-rotate-left' if c.tipo == 'ajuste_solicitado' else ('fa-wrench' if c.tipo == 'ajuste_realizado' else 'fa-screwdriver-wrench')) %}
-                        {% set tipo_texto = 'Validación Aprobada' if c.tipo == 'validacion_ok' else ('Ajustes Solicitados' if c.tipo == 'ajuste_solicitado' else ('Resumen de Ajustes' if c.tipo == 'ajuste_realizado' else 'Solución Reportada')) %}
+                        {% set bubble_cls = 'comment-bubble-validation-ok' if c.tipo in ['validacion_ok', 'finalizado_cliente', 'entrega_cliente_envio'] else ('comment-bubble-validation-fix' if c.tipo in ['ajuste_solicitado', 'entrega_cliente_devolucion'] else ('comment-bubble-adjustment' if c.tipo == 'ajuste_realizado' else 'comment-bubble-solution')) %}
+                        {% set title_cls = 'comment-title-ok' if c.tipo in ['validacion_ok', 'finalizado_cliente', 'entrega_cliente_envio'] else ('comment-title-fix' if c.tipo in ['ajuste_solicitado', 'entrega_cliente_devolucion'] else ('comment-title-adj' if c.tipo == 'ajuste_realizado' else 'comment-title-sol')) %}
+                        {% set icon_cls = 'fa-flag-checkered' if c.tipo == 'finalizado_cliente' else ('fa-handshake' if c.tipo == 'entrega_cliente_envio' else ('fa-circle-check' if c.tipo == 'validacion_ok' else ('fa-rotate-left' if c.tipo in ['ajuste_solicitado', 'entrega_cliente_devolucion'] else ('fa-wrench' if c.tipo == 'ajuste_realizado' else 'fa-screwdriver-wrench')))) %}
+                        {% set tipo_texto = 'Presentado y Finalizado' if c.tipo == 'finalizado_cliente' else ('Enviado a Entrega Cliente' if c.tipo == 'entrega_cliente_envio' else ('Devuelto desde Cliente' if c.tipo == 'entrega_cliente_devolucion' else ('Validación Aprobada' if c.tipo == 'validacion_ok' else ('Devuelto a Soporte' if c.tipo == 'ajuste_solicitado' else ('Resumen de Ajustes' if c.tipo == 'ajuste_realizado' else 'Solución Reportada'))))) %}
                         <div class="{{ bubble_cls }} comment-dropdown-card">
                             <button type="button"
                                     class="comment-dropdown-btn"
@@ -927,15 +999,22 @@
                 {% endif %}
                 {% endif %}
 
+                {% set puede_validar_este = (t.validador_id == current_user.id or t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
+                {% set puede_entrega_cliente = (t.responsable_entrega_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas']) %}
                 <div class="row g-3 mt-1">
-                    <!-- BLOQUE A: PARA LA PERSONA ASIGNADA (Reportar avance, solución o ajustes) -->
-                    <div class="col-12 {% if t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas'] %}col-md-6{% endif %}">
+                    <!-- BLOQUE A: 1. PANEL DEL RESPONSABLE ASIGNADO (Solo hasta Por Validar a Operaciones/Admin) -->
+                    <div class="col-12 {% if puede_validar_este %}col-md-6{% endif %}">
                         <div class="p-3 rounded-3 h-100" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
                             <h6 class="fw-bold mb-2" style="font-size: 0.85rem; color: #0F172A;">
                                 <i class="fa-solid fa-user-gear me-1" style="color: var(--zenic-purple-neural);"></i>
                                 1. Panel del Responsable Asignado
                             </h6>
-                            {% if t.estado == 'Requiere Ajustes' %}
+                            {% if t.estado == 'Pendiente' and (t.notas_validacion or t.notas_entrega_cliente) %}
+                            <div class="p-2 rounded-2 mb-2 small" style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; font-size: 0.75rem;">
+                                <i class="fa-solid fa-rotate-left me-1"></i>
+                                <strong>Devuelto por novedades:</strong> Revisa las observaciones arriba, realiza el ajuste y vuelve a enviarlo a validación. El historial previo se conserva intacto.
+                            </div>
+                            {% elif t.estado == 'Requiere Ajustes' %}
                             <div class="p-2 rounded-2 mb-2 small" style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; font-size: 0.75rem;">
                                 <i class="fa-solid fa-rotate-left me-1"></i>
                                 <strong>Ajustes pendientes:</strong> Escribe el resumen de lo corregido y vuelve a enviarlo a validación. Todo el historial anterior se conservará intacto.
@@ -944,7 +1023,7 @@
                             <form action="{{ url_for('ti_bp.actualizar_ticket', ticket_id=t.id) }}" method="POST">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <div class="mb-2">
-                                    <label class="form-label fw-bold">Cambiar Estado</label>
+                                    <label class="form-label fw-bold">Cambiar Estado (Máx. Por Validar)</label>
                                     <select name="estado" class="form-select form-select-sm fw-semibold">
                                         <option value="Pendiente" {% if t.estado == 'Pendiente' %}selected{% endif %}>⏳ Pendiente</option>
                                         <option value="En Desarrollo" {% if t.estado == 'En Desarrollo' %}selected{% endif %}>🛠️ En Desarrollo / Trabajando</option>
@@ -952,15 +1031,28 @@
                                         <option value="Requiere Ajustes" selected>🔄 Requiere Ajustes (En corrección)</option>
                                         {% endif %}
                                         <option value="Por Validar" {% if t.estado == 'Por Validar' %}selected{% endif %}>✅ Ya Solucionado (Enviar a Validación)</option>
-                                        {% if current_user.rol in ['admin', 'operaciones_finanzas'] or t.solicitante_id == current_user.id %}
-                                        <option value="Resuelto" {% if t.estado == 'Resuelto' %}selected{% endif %}>🏁 Resuelto Definitivo</option>
-                                        {% endif %}
+                                    </select>
+                                    <div class="form-text" style="font-size: 0.68rem;">
+                                        El cierre definitivo solo se realiza en el paso 3 (Entrega al Cliente).
+                                    </div>
+                                </div>
+
+                                <div class="mb-2">
+                                    <label class="form-label fw-bold" style="color: var(--zenic-purple-neural);">
+                                        Enviar validación a (Operaciones / Admin) *
+                                    </label>
+                                    {% set val_default_id = t.validador_id or (t.solicitante_id if t.solicitante and t.solicitante.rol in ['admin', 'operaciones_finanzas'] else '') %}
+                                    <select name="validador_id" class="form-select form-select-sm" required>
+                                        <option value="">Selecciona Operaciones o Admin...</option>
+                                        {% for u in usuarios_operaciones_admin %}
+                                        <option value="{{ u.id }}" {% if val_default_id == u.id %}selected{% endif %}>{{ u.nombre }} — [{{ u.rol | upper }}]</option>
+                                        {% endfor %}
                                     </select>
                                 </div>
 
                                 {% if current_user.rol in ['admin', 'operaciones_finanzas', 'ti'] or t.solicitante_id == current_user.id %}
                                 <div class="mb-2">
-                                    <label class="form-label fw-bold">Reasignar a otro perfil</label>
+                                    <label class="form-label fw-bold">Reasignar soporte a</label>
                                     <select name="asignado_id" class="form-select form-select-sm">
                                         <option value="">Sin asignar</option>
                                         {% for u in usuarios %}
@@ -972,37 +1064,31 @@
 
                                 <div class="mb-3">
                                     <label class="form-label fw-bold">
-                                        {% if t.estado == 'Requiere Ajustes' or t.notas_resolucion or t.comentarios %}
+                                        {% if t.notas_resolucion or t.comentarios %}
                                         Nuevo Resumen de Ajustes / Solución
                                         {% else %}
                                         Comentario de Solución / Qué se hizo *
                                         {% endif %}
                                     </label>
                                     <textarea name="notas_resolucion" class="form-control form-control-sm" rows="3"
-                                              placeholder="{% if t.estado == 'Requiere Ajustes' or t.notas_resolucion or t.comentarios %}Escribe aquí el resumen de los ajustes realizados. Se agregará al historial sin borrar la información previa...{% else %}Escribe aquí qué hiciste o cómo lo solucionaste para que quien lo asignó pueda validarlo...{% endif %}"></textarea>
+                                              placeholder="{% if t.notas_resolucion or t.comentarios %}Escribe aquí el resumen de los ajustes realizados. Se agregará al historial sin borrar la información previa...{% else %}Escribe aquí qué hiciste o cómo lo solucionaste para que Operaciones/Admin pueda validarlo...{% endif %}"></textarea>
                                     <div class="form-text" style="font-size: 0.7rem;">
                                         Se agrega como una nueva entrada en el historial sin borrar lo anterior.
                                     </div>
                                 </div>
 
-                                {% if t.estado == 'Requiere Ajustes' %}
                                 <button type="submit" name="estado_override" value="Por Validar" class="btn btn-sm btn-zenic w-100 py-2 mb-2">
-                                    <i class="fa-solid fa-paper-plane me-1"></i>Guardar Ajustes y Enviar a Validación
+                                    <i class="fa-solid fa-paper-plane me-1"></i>Enviar a Validación (Operaciones / Admin)
                                 </button>
                                 <button type="submit" class="btn btn-sm btn-zenic-outline w-100 py-1">
                                     <i class="fa-solid fa-floppy-disk me-1"></i>Solo Guardar según Estado
                                 </button>
-                                {% else %}
-                                <button type="submit" class="btn btn-sm btn-zenic w-100 py-2">
-                                    <i class="fa-solid fa-paper-plane me-1"></i>Guardar Estado y Comentario
-                                </button>
-                                {% endif %}
                             </form>
                         </div>
                     </div>
 
-                    <!-- BLOQUE B: PARA QUIEN LO ASIGNÓ / SOLICITANTE (Validar si quedó bien o pedir revisar) -->
-                    {% if t.solicitante_id == current_user.id or current_user.rol in ['admin', 'operaciones_finanzas'] %}
+                    <!-- BLOQUE B: 2. VALIDACIÓN (Enviar a Entrega Cliente o Devolver a Soporte en Pendiente) -->
+                    {% if puede_validar_este %}
                     <div class="col-12 col-md-6">
                         <div class="p-3 rounded-3 h-100" style="background: #FAF5FF; border: 1px solid rgba(122, 62, 176, 0.28);">
                             <h6 class="fw-bold mb-2" style="font-size: 0.85rem; color: #581C87;">
@@ -1012,25 +1098,87 @@
                             <form action="{{ url_for('ti_bp.validar_ticket', ticket_id=t.id) }}" method="POST">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <div class="mb-2">
-                                    <label class="form-label fw-bold">¿Quedó bien la solución?</label>
-                                    <select name="decision" class="form-select form-select-sm fw-bold">
-                                        <option value="aprobar" selected>✅ Sí, quedó perfecto (Validar y Cerrar Ticket)</option>
-                                        <option value="revisar">🔄 Hay que revisar cosas (Devolver con observaciones)</option>
+                                    <label class="form-label fw-bold">Decisión de Validación</label>
+                                    <select name="decision" class="form-select form-select-sm fw-bold" onchange="toggleValidacionPanel(this, '{{ t.id }}')">
+                                        <option value="enviar_cliente" selected>🤝 Revisado — Enviar para Entrega al Cliente</option>
+                                        <option value="devolver_soporte">🔄 Devolver a Soporte por Novedades</option>
                                     </select>
                                 </div>
 
+                                <div class="mb-2" id="boxEntregaDest{{ t.id }}">
+                                    <label class="form-label fw-bold" style="color: #0F766E;">
+                                        Enviar a (Solo Admin / Operaciones) *
+                                    </label>
+                                    {% set ent_default_id = t.responsable_entrega_id or (t.solicitante_id if t.solicitante and t.solicitante.rol in ['admin', 'operaciones_finanzas'] else '') %}
+                                    <select name="responsable_entrega_id" class="form-select form-select-sm">
+                                        {% for u in usuarios_operaciones_admin %}
+                                        <option value="{{ u.id }}" {% if ent_default_id == u.id %}selected{% endif %}>{{ u.nombre }} — [{{ u.rol | upper }}]</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="p-2 rounded-2 mb-2 d-none small" id="boxDevolverSoporteInfo{{ t.id }}"
+                                     style="background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; font-size: 0.74rem;">
+                                    <i class="fa-solid fa-reply me-1"></i>
+                                    Cambiará a estado <strong>Pendiente</strong> para <strong>{{ t.asignado.nombre if t.asignado else 'Soporte' }}</strong>. Indica abajo la novedad de devolución.
+                                </div>
+
                                 <div class="mb-3">
-                                    <label class="form-label fw-bold">Nueva Observación / Validación</label>
-                                    <textarea name="notas_validacion" class="form-control form-control-sm" rows="4"
-                                              placeholder="Deja tu comentario confirmando que quedó bien o indicando qué nuevos ajustes se requieren (no borra comentarios previos)..."></textarea>
+                                    <label class="form-label fw-bold" id="lblNotasVal{{ t.id }}">Novedad de devolución / Observación de validación</label>
+                                    <textarea name="notas_validacion" id="txtNotasVal{{ t.id }}" class="form-control form-control-sm" rows="4"
+                                              placeholder="Si lo envías al cliente deja tus notas de validación; si lo devuelves a soporte escribe la novedad por la que se devuelve..."></textarea>
                                     <div class="form-text" style="font-size: 0.7rem;">
-                                        Tu observación se suma al historial del ticket sin sobrescribir revisiones anteriores.
+                                        Tu comentario se suma al historial del ticket sin borrar registros anteriores.
                                     </div>
                                 </div>
 
                                 <button type="submit" class="btn btn-sm btn-success text-white fw-bold w-100 py-2">
                                     <i class="fa-solid fa-check-double me-1"></i>Registrar Validación
                                 </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- BLOQUE C: 3. MÓDULO DE ENTREGA AL CLIENTE (Presentación y Cierre Definitivo) -->
+                    {% if puede_entrega_cliente %}
+                    <div class="col-12">
+                        <div class="p-3 rounded-3" style="background: linear-gradient(135deg, #F0FDFA 0%, #ECFDF5 100%); border: 1.5px solid rgba(13, 148, 136, 0.35);">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                <h6 class="fw-bold mb-0" style="font-size: 0.88rem; color: #115E59;">
+                                    <i class="fa-solid fa-handshake me-1"></i>
+                                    3. Entrega al Cliente (Presentación y Finalización)
+                                </h6>
+                                {% if t.estado == 'Pendiente Cliente' %}
+                                <span class="badge bg-info text-dark">Listo para presentar</span>
+                                {% elif t.estado == 'Resuelto' %}
+                                <span class="badge bg-success">Presentado y Finalizado{% if t.fecha_presentacion_cliente %} el {{ t.fecha_presentacion_cliente.strftime('%d/%m/%Y') }}{% endif %}</span>
+                                {% endif %}
+                            </div>
+                            <form action="{{ url_for('ti_bp.entrega_cliente', ticket_id=t.id) }}" method="POST" class="row g-2 align-items-end">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold">Fecha de Presentación *</label>
+                                    <input type="date" name="fecha_presentacion_cliente" class="form-control form-control-sm"
+                                           value="{{ t.fecha_presentacion_cliente.strftime('%Y-%m-%d') if t.fecha_presentacion_cliente else hoy_iso }}" required>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label fw-bold">Acción con el Cliente *</label>
+                                    <select name="accion_entrega" class="form-select form-select-sm fw-bold">
+                                        <option value="finalizar" selected>🏁 Presentado y Finalizado (Cerrar Ticket y Notificar a Todos)</option>
+                                        <option value="devolver_soporte">🔄 Nuevo Cambio Solicitado — Devolver a Soporte (Pendiente)</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-bold">Observaciones de Entrega / Cambios Solicitados por el Cliente</label>
+                                    <textarea name="notas_entrega_cliente" class="form-control form-control-sm" rows="2"
+                                              placeholder="Registra cómo recibió el cliente el cambio, o detalla el nuevo ajuste solicitado si debe regresar a soporte..."></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-sm btn-dark w-100 py-2 fw-bold" style="background: #0F766E; border-color: #0F766E;">
+                                        <i class="fa-solid fa-flag-checkered me-1"></i>Confirmar Entrega al Cliente
+                                    </button>
+                                </div>
                             </form>
                         </div>
                     </div>
@@ -1064,9 +1212,17 @@
 
     function switchTicketView(viewName) {
         currentTicketView = viewName;
-        document.getElementById('tabBtnMisAsignados').classList.toggle('active', viewName === 'mis_asignados');
-        document.getElementById('tabBtnPorValidar').classList.toggle('active', viewName === 'por_validar');
-        document.getElementById('tabBtnTodos').classList.toggle('active', viewName === 'todos');
+        const tabMap = {
+            mis_asignados: 'tabBtnMisAsignados',
+            por_validar: 'tabBtnPorValidar',
+            pendiente_cliente: 'tabBtnPendienteCliente',
+            cerrados: 'tabBtnCerrados',
+            todos: 'tabBtnTodos'
+        };
+        Object.entries(tabMap).forEach(([key, btnId]) => {
+            const btn = document.getElementById(btnId);
+            if (btn) btn.classList.toggle('active', viewName === key);
+        });
         applyTicketSearch();
     }
 
@@ -1083,6 +1239,10 @@
                 matchTab = tr.getAttribute('data-es-mio') === '1';
             } else if (currentTicketView === 'por_validar') {
                 matchTab = tr.getAttribute('data-por-validar') === '1';
+            } else if (currentTicketView === 'pendiente_cliente') {
+                matchTab = tr.getAttribute('data-pendiente-cliente') === '1';
+            } else if (currentTicketView === 'cerrados') {
+                matchTab = tr.getAttribute('data-cerrado') === '1';
             }
 
             if (matchText && matchCli && matchTab) {
@@ -1099,15 +1259,27 @@
         }
     }
 
+    function toggleValidacionPanel(selectEl, ticketId) {
+        const boxDest = document.getElementById('boxEntregaDest' + ticketId);
+        const boxDev = document.getElementById('boxDevolverSoporteInfo' + ticketId);
+        const txtNotas = document.getElementById('txtNotasVal' + ticketId);
+        const esDevolver = (selectEl.value === 'devolver_soporte');
+        if (boxDest) boxDest.classList.toggle('d-none', esDevolver);
+        if (boxDev) boxDev.classList.toggle('d-none', !esDevolver);
+        if (txtNotas) txtNotas.required = esDevolver;
+    }
+
     function updateSelectPillClass(selectEl, estado) {
         selectEl.classList.remove(
             'status-pill-pendiente',
             'status-pill-desarrollo',
             'status-pill-validar',
             'status-pill-ajustes',
+            'status-pill-cliente',
             'status-pill-resuelto'
         );
         if (estado === 'Resuelto') selectEl.classList.add('status-pill-resuelto');
+        else if (estado === 'Pendiente Cliente') selectEl.classList.add('status-pill-cliente');
         else if (estado === 'Por Validar') selectEl.classList.add('status-pill-validar');
         else if (estado === 'Requiere Ajustes') selectEl.classList.add('status-pill-ajustes');
         else if (estado === 'En Desarrollo') selectEl.classList.add('status-pill-desarrollo');
@@ -1119,27 +1291,16 @@
         const nuevoEstado = selectEl.value;
         const prevEstado = selectEl.getAttribute('data-prev-estado') || 'Pendiente';
 
-        // Si elige "Por Validar" (Ya Solucionado) o "Requiere Ajustes" (Devolver para revisión),
-        // abrimos el modal con esa opción preseleccionada para que deje el comentario de solución o de revisión.
-        if (nuevoEstado === 'Por Validar' || nuevoEstado === 'Requiere Ajustes') {
+        // Si elige "Por Validar", abrimos el modal para seleccionar Operaciones/Admin validador y dejar el resumen.
+        if (nuevoEstado === 'Por Validar') {
             const modalEl = document.getElementById('modalEditarTicket' + ticketId);
             if (modalEl) {
-                if (nuevoEstado === 'Por Validar') {
-                    const selResp = modalEl.querySelector('select[name="estado"]');
-                    if (selResp) selResp.value = 'Por Validar';
-                    setTimeout(() => {
-                        const txt = modalEl.querySelector('textarea[name="notas_resolucion"]');
-                        if (txt) txt.focus();
-                    }, 350);
-                } else if (nuevoEstado === 'Requiere Ajustes') {
-                    const selDec = modalEl.querySelector('select[name="decision"]');
-                    if (selDec) selDec.value = 'revisar';
-                    setTimeout(() => {
-                        const txtVal = modalEl.querySelector('textarea[name="notas_validacion"]');
-                        if (txtVal) txtVal.focus();
-                    }, 350);
-                }
-                // Restaurar visualmente el select de la tabla hasta que guarde en el modal
+                const selResp = modalEl.querySelector('select[name="estado"]');
+                if (selResp) selResp.value = 'Por Validar';
+                setTimeout(() => {
+                    const txt = modalEl.querySelector('textarea[name="notas_resolucion"]');
+                    if (txt) txt.focus();
+                }, 350);
                 selectEl.value = prevEstado;
                 updateSelectPillClass(selectEl, prevEstado);
                 const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);

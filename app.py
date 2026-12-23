@@ -221,44 +221,75 @@ def create_app():
         _safe_add_column("tickets_cambio", "validado_por_solicitante", "BOOLEAN DEFAULT FALSE NOT NULL")
         _safe_add_column("tickets_cambio", "adjunto_ruta", "TEXT")
         _safe_add_column("tickets_cambio", "adjunto_tipo", "VARCHAR(50)")
+        _safe_add_column("tickets_cambio", "validador_id", "INTEGER")
+        _safe_add_column("tickets_cambio", "responsable_entrega_id", "INTEGER")
+        _safe_add_column("tickets_cambio", "fecha_presentacion_cliente", "DATE")
+        _safe_add_column("tickets_cambio", "notas_entrega_cliente", "TEXT")
 
     @app.context_processor
     def inject_ticket_notifications():
         """
         Inyecta en todas las plantillas las notificaciones en vivo de tickets para el usuario conectado:
-        - mis_tickets_pendientes: Tickets asignados a current_user que requieren atención
-          ('Pendiente', 'En Desarrollo', 'Requiere Ajustes').
-        - tickets_por_validar_mios: Tickets que current_user creó/asignó y que el responsable
-          ya marcó como solucionados ('Por Validar') esperando el visto bueno del solicitante.
+        - notif_tickets_asignados: Tickets asignados a current_user ('Pendiente', 'En Desarrollo', 'Requiere Ajustes').
+        - notif_tickets_por_validar: Tickets listos 'Por Validar' asignados al validador o solicitante.
+        - notif_tickets_entrega_cliente: Tickets en 'Pendiente Cliente' listos para presentar al cliente.
+        - notif_tickets_finalizados: Tickets finalizados en las últimas 48h (notifica a admin, operaciones y soporte).
         """
         if not current_user.is_authenticated:
             return {
                 "notif_tickets_asignados": [],
                 "notif_tickets_por_validar": [],
+                "notif_tickets_entrega_cliente": [],
+                "notif_tickets_finalizados": [],
                 "notif_tickets_total": 0
             }
         try:
-            from models import TicketCambio
+            from datetime import timedelta
+            from models import TicketCambio, obtener_hora_bogota
+
             asignados = TicketCambio.query.filter(
                 TicketCambio.asignado_id == current_user.id,
                 TicketCambio.estado.in_(["Pendiente", "En Desarrollo", "Requiere Ajustes"])
             ).order_by(TicketCambio.fecha_actualizacion.desc()).all()
 
             por_validar = TicketCambio.query.filter(
-                TicketCambio.solicitante_id == current_user.id,
-                TicketCambio.estado == "Por Validar"
+                TicketCambio.estado == "Por Validar",
+                ((TicketCambio.validador_id == current_user.id) | ((TicketCambio.validador_id.is_(None)) & (TicketCambio.solicitante_id == current_user.id)))
             ).order_by(TicketCambio.fecha_actualizacion.desc()).all()
+
+            entrega_cliente = TicketCambio.query.filter(
+                TicketCambio.estado == "Pendiente Cliente",
+                ((TicketCambio.responsable_entrega_id == current_user.id) | ((TicketCambio.responsable_entrega_id.is_(None)) & (TicketCambio.solicitante_id == current_user.id)))
+            ).order_by(TicketCambio.fecha_actualizacion.desc()).all()
+
+            limite_48h = obtener_hora_bogota() - timedelta(hours=48)
+            finalizados_q = TicketCambio.query.filter(
+                TicketCambio.estado == "Resuelto",
+                TicketCambio.fecha_cierre >= limite_48h
+            ).order_by(TicketCambio.fecha_cierre.desc()).all()
+
+            if current_user.rol in ("admin", "operaciones_finanzas", "ti"):
+                finalizados = finalizados_q[:5]
+            else:
+                finalizados = [
+                    tf for tf in finalizados_q
+                    if current_user.id in (tf.asignado_id, tf.solicitante_id, tf.validador_id, tf.responsable_entrega_id)
+                ][:5]
 
             return {
                 "notif_tickets_asignados": asignados,
                 "notif_tickets_por_validar": por_validar,
-                "notif_tickets_total": len(asignados) + len(por_validar)
+                "notif_tickets_entrega_cliente": entrega_cliente,
+                "notif_tickets_finalizados": finalizados,
+                "notif_tickets_total": len(asignados) + len(por_validar) + len(entrega_cliente)
             }
         except Exception:
             db.session.rollback()
             return {
                 "notif_tickets_asignados": [],
                 "notif_tickets_por_validar": [],
+                "notif_tickets_entrega_cliente": [],
+                "notif_tickets_finalizados": [],
                 "notif_tickets_total": 0
             }
 

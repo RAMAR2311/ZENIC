@@ -10,7 +10,7 @@ import json
 import os
 import shutil
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta
 from PIL import Image, ImageOps
 from werkzeug.utils import secure_filename
 
@@ -135,13 +135,14 @@ def procesar_adjunto_ticket(archivo):
 @tickets_access_required
 def tickets():
     """
-    Módulo Universal de Tickets, Asignaciones y Validación:
-    Permite ver Todos los tickets, Mis Tickets Asignados (pendientes por resolver)
-    y los Tickets Por Validar (que el usuario asignó y ya fueron solucionados).
+    Módulo Universal de Tickets en 3 etapas:
+    1. Responsable Asignado (Soporte) -> Por Validar (solo Operaciones/Admin)
+    2. Validación -> Entrega al Cliente (Operaciones/Admin) o Devolver a Soporte (Pendiente)
+    3. Entrega al Cliente -> Presentado y Finalizado (Resuelto) o Devolver a Soporte
     """
     estado_filtro = request.args.get("estado", "")
     local_filtro = request.args.get("local_id", "")
-    vista_activa = request.args.get("vista", "") # 'mis_asignados', 'por_validar', 'todos'
+    vista_activa = request.args.get("vista", "") # 'mis_asignados', 'por_validar', 'pendiente_cliente', 'cerrados', 'todos'
 
     query = TicketCambio.query.order_by(
         TicketCambio.fecha_creacion.desc(),
@@ -156,29 +157,44 @@ def tickets():
     tickets_list = query.all()
     locales = Local.query.order_by(Local.nombre_marca).all()
     usuarios = User.query.order_by(User.nombre).all()
+    usuarios_operaciones_admin = [u for u in usuarios if u.rol in ("admin", "operaciones_finanzas")]
 
-    # Subconjuntos personalizados para el usuario actual
+    # Subconjuntos personalizados para el usuario actual y cada etapa
     mis_asignados = [
         t for t in tickets_list
         if t.asignado_id == current_user.id and t.estado in ("Pendiente", "En Desarrollo", "Requiere Ajustes")
     ]
     por_validar_mios = [
         t for t in tickets_list
-        if (t.solicitante_id == current_user.id or current_user.rol == "admin") and t.estado == "Por Validar"
+        if t.estado == "Por Validar" and (
+            t.validador_id == current_user.id
+            or (not t.validador_id and t.solicitante_id == current_user.id)
+            or current_user.rol == "admin"
+        )
+    ]
+    pendientes_cliente = [t for t in tickets_list if t.estado == "Pendiente Cliente"]
+    cerrados_completos = [t for t in tickets_list if t.estado == "Resuelto"]
+
+    mis_entregas_cliente = [
+        t for t in pendientes_cliente
+        if t.responsable_entrega_id == current_user.id
+        or (not t.responsable_entrega_id and t.solicitante_id == current_user.id)
     ]
 
-    # Si el usuario no especificó pestaña pero tiene tickets asignados pendientes, mostrarle esos primero si no es admin/operaciones, o mantener vista inteligente
     if not vista_activa:
         if len(mis_asignados) > 0 and current_user.rol in ("ti", "marketing"):
             vista_activa = "mis_asignados"
         elif len(por_validar_mios) > 0:
             vista_activa = "por_validar"
+        elif len(mis_entregas_cliente) > 0:
+            vista_activa = "pendiente_cliente"
         else:
             vista_activa = "todos"
 
     # Métricas rápidas
     total_pendientes = TicketCambio.query.filter(TicketCambio.estado.in_(["Pendiente", "En Desarrollo", "Requiere Ajustes"])).count()
     total_por_validar = TicketCambio.query.filter_by(estado="Por Validar").count()
+    total_pendiente_cliente = TicketCambio.query.filter_by(estado="Pendiente Cliente").count()
     total_urgentes = TicketCambio.query.filter(TicketCambio.prioridad == "Urgente", TicketCambio.estado != "Resuelto").count()
     total_resueltos = TicketCambio.query.filter_by(estado="Resuelto").count()
 
@@ -187,14 +203,19 @@ def tickets():
         tickets=tickets_list,
         mis_asignados=mis_asignados,
         por_validar_mios=por_validar_mios,
+        pendientes_cliente=pendientes_cliente,
+        cerrados_completos=cerrados_completos,
         vista_activa=vista_activa,
         locales=locales,
         usuarios=usuarios,
         usuarios_ti=usuarios,
+        usuarios_operaciones_admin=usuarios_operaciones_admin,
         total_pendientes=total_pendientes,
         total_por_validar=total_por_validar,
+        total_pendiente_cliente=total_pendiente_cliente,
         total_urgentes=total_urgentes,
         total_resueltos=total_resueltos,
+        hoy_iso=obtener_hora_bogota().strftime("%Y-%m-%d"),
         estado_filtro=estado_filtro,
         local_filtro=local_filtro
     )
@@ -311,10 +332,11 @@ def _archivar_notas_legacy_si_faltan(ticket):
 @tickets_access_required
 def actualizar_ticket(ticket_id):
     """
-    Permite a la persona asignada (de cualquier perfil) o a TI/Admin/Solicitante:
-    - Cambiar el estado del ticket (ej. 'En Desarrollo', 'Por Validar')
-    - Reasignar responsable si aplica
-    - Agregar un nuevo resumen de solución o de ajustes al historial sin borrar lo anterior
+    Etapa 1 — Panel del Responsable Asignado (Soporte):
+    - Solo permite cambiar hasta 'Por Validar' (Pendiente, En Desarrollo, Por Validar).
+      Nunca puede marcar 'Resuelto' definitivo ni saltar a cliente directo.
+    - Al enviar a validación ('Por Validar'), solo puede asignarse a un perfil Operaciones o Admin.
+    - Agrega resúmenes de solución o ajustes al historial sin borrar lo previo.
     """
     ticket = TicketCambio.query.get_or_404(ticket_id)
     estado_anterior = ticket.estado
@@ -322,17 +344,45 @@ def actualizar_ticket(ticket_id):
     estado_override = request.form.get("estado_override", "").strip()
     nuevo_estado = estado_override or request.form.get("estado", "").strip()
     asignado_id = request.form.get("asignado_id")
+    validador_id = request.form.get("validador_id")
     notas = request.form.get("notas_resolucion")
+
+    # Bloqueo estricto: desde Etapa 1 no se puede dar Resuelto definitivo
+    estados_etapa_1 = {"Pendiente", "En Desarrollo", "Requiere Ajustes", "Por Validar"}
+    if nuevo_estado and nuevo_estado not in estados_etapa_1:
+        msg_err = "El cierre definitivo solo se realiza desde el módulo de Entrega al Cliente (Paso 3)."
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.accept_mimetypes.best == "application/json":
+            return jsonify({"ok": False, "mensaje": msg_err}), 400
+        flash(msg_err, "error")
+        return redirect(url_for("ti_bp.tickets"))
+
+    # Validar destinatario si envía a validación (solo operaciones_finanzas o admin)
+    if nuevo_estado == "Por Validar":
+        if validador_id and validador_id.strip().isdigit():
+            val_user = db.session.get(User, int(validador_id.strip()))
+            if not val_user or val_user.rol not in ("operaciones_finanzas", "admin"):
+                msg_err = "La validación solo se puede enviar a usuarios con perfil Operaciones o Administrador."
+                if request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.accept_mimetypes.best == "application/json":
+                    return jsonify({"ok": False, "mensaje": msg_err}), 400
+                flash(msg_err, "error")
+                return redirect(url_for("ti_bp.tickets"))
+            ticket.validador_id = val_user.id
+        elif not ticket.validador_id:
+            if ticket.solicitante and ticket.solicitante.rol in ("operaciones_finanzas", "admin"):
+                ticket.validador_id = ticket.solicitante.id
+            else:
+                fallback_val = User.query.filter(User.rol.in_(["operaciones_finanzas", "admin"])).first()
+                if fallback_val:
+                    ticket.validador_id = fallback_val.id
+
+        # Asegurar registro de quien estuvo trabajando el soporte si no estaba asignado
+        if not ticket.asignado_id:
+            ticket.asignado_id = current_user.id
 
     if nuevo_estado:
         ticket.estado = nuevo_estado
-        if nuevo_estado == "Resuelto":
-            ticket.fecha_cierre = obtener_hora_bogota()
-            ticket.validado_por_solicitante = True
-        else:
-            ticket.fecha_cierre = None
-            if nuevo_estado in ("Por Validar", "Requiere Ajustes", "Pendiente", "En Desarrollo"):
-                ticket.validado_por_solicitante = False
+        ticket.fecha_cierre = None
+        ticket.validado_por_solicitante = False
 
     if asignado_id is not None and (current_user.rol in ["admin", "operaciones_finanzas", "ti"] or ticket.solicitante_id == current_user.id):
         ticket.asignado_id = int(asignado_id) if (asignado_id and asignado_id.strip()) else None
@@ -341,7 +391,8 @@ def actualizar_ticket(ticket_id):
         texto_nota = notas.strip()
         _archivar_notas_legacy_si_faltan(ticket)
         es_ajuste = (estado_anterior == "Requiere Ajustes") or any(
-            c.tipo in ("solucion", "ajuste_realizado", "ajuste_solicitado") for c in ticket.comentarios
+            c.tipo in ("solucion", "ajuste_realizado", "ajuste_solicitado", "entrega_cliente_devolucion")
+            for c in ticket.comentarios
         )
         db.session.add(TicketComentario(
             ticket_id=ticket.id,
@@ -352,20 +403,6 @@ def actualizar_ticket(ticket_id):
             fecha_creacion=obtener_hora_bogota(),
         ))
         ticket.notas_resolucion = texto_nota
-
-    notas_val = request.form.get("notas_validacion")
-    if notas_val is not None and notas_val.strip():
-        texto_val = notas_val.strip()
-        _archivar_notas_legacy_si_faltan(ticket)
-        db.session.add(TicketComentario(
-            ticket_id=ticket.id,
-            autor_id=current_user.id,
-            tipo="validacion_ok" if ticket.estado == "Resuelto" else "ajuste_solicitado",
-            estado_resultante=ticket.estado,
-            mensaje=texto_val,
-            fecha_creacion=obtener_hora_bogota(),
-        ))
-        ticket.notas_validacion = texto_val
 
     if ticket.local_id:
         db.session.add(BitacoraCliente(
@@ -386,9 +423,8 @@ def actualizar_ticket(ticket_id):
         })
 
     if ticket.estado == "Por Validar":
-        flash(f"✅ Ticket #{ticket.id} marcado como solucionado y enviado a validación de quien lo solicitó.", "success")
-    elif ticket.estado == "Requiere Ajustes":
-        flash(f"🔄 Ticket #{ticket.id} devuelto a «Requiere Ajustes». Se notificó al responsable asignado.", "info")
+        dest = ticket.validador.nombre.split()[0] if ticket.validador else "Operaciones / Admin"
+        flash(f"✅ Ticket #{ticket.id} marcado como solucionado y enviado a validación de {dest}.", "success")
     else:
         flash(f"✅ Ticket #{ticket.id} actualizado a «{ticket.estado}».", "success")
 
@@ -402,9 +438,11 @@ def actualizar_ticket(ticket_id):
 @login_required
 def api_notificaciones_tickets():
     """
-    Endpoint JSON en tiempo real para notificaciones en PC, Android y iPhone (PWA/Navegador).
-    Devuelve los tickets asignados al usuario actual (incluyendo los devueltos a 'Requiere Ajustes')
-    y los tickets que el usuario asignó y están listos 'Por Validar'.
+    Endpoint JSON en tiempo real para notificaciones en PC, Android y iPhone (PWA/Navegador):
+    - Asignados a Soporte ('Pendiente', 'En Desarrollo', 'Requiere Ajustes')
+    - Por Validar (Operaciones / Admin validador)
+    - Entrega al Cliente ('Pendiente Cliente')
+    - Finalizados recientes (< 48h) para Operaciones, Admin y Soporte
     """
     asignados = TicketCambio.query.filter(
         TicketCambio.asignado_id == current_user.id,
@@ -412,13 +450,33 @@ def api_notificaciones_tickets():
     ).order_by(TicketCambio.fecha_actualizacion.desc()).all()
 
     por_validar = TicketCambio.query.filter(
-        TicketCambio.solicitante_id == current_user.id,
-        TicketCambio.estado == "Por Validar"
+        TicketCambio.estado == "Por Validar",
+        ((TicketCambio.validador_id == current_user.id) | ((TicketCambio.validador_id.is_(None)) & (TicketCambio.solicitante_id == current_user.id)))
     ).order_by(TicketCambio.fecha_actualizacion.desc()).all()
+
+    entrega_cliente = TicketCambio.query.filter(
+        TicketCambio.estado == "Pendiente Cliente",
+        ((TicketCambio.responsable_entrega_id == current_user.id) | ((TicketCambio.responsable_entrega_id.is_(None)) & (TicketCambio.solicitante_id == current_user.id)))
+    ).order_by(TicketCambio.fecha_actualizacion.desc()).all()
+
+    limite_48h = obtener_hora_bogota() - timedelta(hours=48)
+    finalizados_q = TicketCambio.query.filter(
+        TicketCambio.estado == "Resuelto",
+        TicketCambio.fecha_cierre >= limite_48h
+    ).order_by(TicketCambio.fecha_cierre.desc()).all()
+
+    if current_user.rol in ("admin", "operaciones_finanzas", "ti"):
+        finalizados = finalizados_q[:5]
+    else:
+        finalizados = [
+            tf for tf in finalizados_q
+            if current_user.id in (tf.asignado_id, tf.solicitante_id, tf.validador_id, tf.responsable_entrega_id)
+        ][:5]
 
     items = []
     for t in asignados:
-        es_ajuste = (t.estado == "Requiere Ajustes")
+        es_devolucion = bool(t.notas_validacion or t.notas_entrega_cliente or t.estado == "Requiere Ajustes")
+        obs = t.notas_entrega_cliente or t.notas_validacion
         ts = (t.fecha_actualizacion or t.fecha_creacion).strftime("%Y-%m-%d %H:%M:%S")
         items.append({
             "key": f"asig_{t.id}_{t.estado}_{ts}",
@@ -426,15 +484,15 @@ def api_notificaciones_tickets():
             "titulo": t.titulo,
             "estado": t.estado,
             "prioridad": t.prioridad,
-            "tipo": "ajustes" if es_ajuste else "asignado",
-            "encabezado": f"🔄 Revisar nuevamente Ticket #{t.id}" if es_ajuste else f"🛠️ Ticket #{t.id} asignado ({t.estado})",
-            "mensaje": (f"Observación: {t.notas_validacion}" if (es_ajuste and t.notas_validacion) else t.titulo),
+            "tipo": "ajustes" if es_devolucion else "asignado",
+            "encabezado": f"🔄 Ticket #{t.id} devuelto ({t.estado})" if (es_devolucion and obs) else f"🛠️ Ticket #{t.id} asignado ({t.estado})",
+            "mensaje": (f"Novedad: {obs}" if (es_devolucion and obs) else t.titulo),
             "url": url_for("ti_bp.tickets", vista="mis_asignados")
         })
 
     for tv in por_validar:
         ts = (tv.fecha_actualizacion or tv.fecha_creacion).strftime("%Y-%m-%d %H:%M:%S")
-        resp_nombre = tv.asignado.nombre.split()[0] if tv.asignado else "Responsable"
+        resp_nombre = tv.asignado.nombre.split()[0] if tv.asignado else "Soporte"
         items.append({
             "key": f"val_{tv.id}_{tv.estado}_{ts}",
             "id": tv.id,
@@ -447,11 +505,42 @@ def api_notificaciones_tickets():
             "url": url_for("ti_bp.tickets", vista="por_validar")
         })
 
+    for te in entrega_cliente:
+        ts = (te.fecha_actualizacion or te.fecha_creacion).strftime("%Y-%m-%d %H:%M:%S")
+        items.append({
+            "key": f"ent_{te.id}_{te.estado}_{ts}",
+            "id": te.id,
+            "titulo": te.titulo,
+            "estado": te.estado,
+            "prioridad": te.prioridad,
+            "tipo": "entrega_cliente",
+            "encabezado": f"🤝 Ticket #{te.id} listo para presentar al cliente",
+            "mensaje": te.notas_validacion or te.titulo,
+            "url": url_for("ti_bp.tickets", vista="pendiente_cliente")
+        })
+
+    for tf in finalizados:
+        ts = (tf.fecha_cierre or tf.fecha_actualizacion or tf.fecha_creacion).strftime("%Y-%m-%d %H:%M:%S")
+        fecha_pres = tf.fecha_presentacion_cliente.strftime("%d/%m/%Y") if tf.fecha_presentacion_cliente else ""
+        items.append({
+            "key": f"fin_{tf.id}_{ts}",
+            "id": tf.id,
+            "titulo": tf.titulo,
+            "estado": tf.estado,
+            "prioridad": tf.prioridad,
+            "tipo": "finalizado",
+            "encabezado": f"🏁 Ticket #{tf.id} presentado y finalizado",
+            "mensaje": f"Presentado el {fecha_pres}. {tf.titulo}" if fecha_pres else tf.titulo,
+            "url": url_for("ti_bp.tickets", vista="cerrados")
+        })
+
     return jsonify({
         "ok": True,
-        "total": len(items),
+        "total": len(asignados) + len(por_validar) + len(entrega_cliente),
         "asignados_count": len(asignados),
         "por_validar_count": len(por_validar),
+        "entrega_cliente_count": len(entrega_cliente),
+        "finalizados_count": len(finalizados),
         "items": items
     })
 
@@ -461,33 +550,63 @@ def api_notificaciones_tickets():
 @tickets_access_required
 def validar_ticket(ticket_id):
     """
-    Permite a la persona que creó/asignó el ticket (o Admin/Operaciones) validar el trabajo:
-    - 'aprobar': Marca el ticket como 'Resuelto', validado_por_solicitante=True y guarda su comentario de conformidad.
-    - 'revisar': Devuelve el ticket a 'Requiere Ajustes' y guarda el comentario con lo que falta por revisar para que le notifique al responsable.
+    Etapa 2 — Validación de Quien Asignó el Ticket (Operaciones / Admin):
+    - 'enviar_cliente' (o alias 'aprobar'): Marca 'Pendiente Cliente' y asigna la entrega
+      únicamente a un usuario con rol Admin u Operaciones.
+    - 'devolver_soporte' (o alias 'revisar'): Devuelve el ticket en estado 'Pendiente'
+      al usuario de soporte que lo envió, guardando la novedad de devolución.
     """
     ticket = TicketCambio.query.get_or_404(ticket_id)
-    decision = request.form.get("decision", "aprobar").strip() # 'aprobar' o 'revisar'
+    if not (
+        ticket.validador_id == current_user.id
+        or ticket.solicitante_id == current_user.id
+        or current_user.rol in ("admin", "operaciones_finanzas")
+    ):
+        abort(403)
+
+    decision = request.form.get("decision", "enviar_cliente").strip()
     comentario = request.form.get("notas_validacion", "").strip()
+    responsable_entrega_id = request.form.get("responsable_entrega_id", "").strip()
 
     _archivar_notas_legacy_si_faltan(ticket)
 
-    if decision == "aprobar":
-        ticket.estado = "Resuelto"
+    if decision in ("enviar_cliente", "aprobar"):
+        # Solo se puede enviar a presentar al cliente a Admin o Operaciones
+        if responsable_entrega_id and responsable_entrega_id.isdigit():
+            dest_user = db.session.get(User, int(responsable_entrega_id))
+            if not dest_user or dest_user.rol not in ("admin", "operaciones_finanzas"):
+                flash("La entrega al cliente solo puede asignarse a usuarios Admin u Operaciones.", "error")
+                return redirect(url_for("ti_bp.tickets"))
+            ticket.responsable_entrega_id = dest_user.id
+        elif not ticket.responsable_entrega_id:
+            if current_user.rol in ("admin", "operaciones_finanzas"):
+                ticket.responsable_entrega_id = current_user.id
+            elif ticket.solicitante and ticket.solicitante.rol in ("admin", "operaciones_finanzas"):
+                ticket.responsable_entrega_id = ticket.solicitante.id
+            else:
+                fallback_ent = User.query.filter(User.rol.in_(["operaciones_finanzas", "admin"])).first()
+                if fallback_ent:
+                    ticket.responsable_entrega_id = fallback_ent.id
+
+        ticket.estado = "Pendiente Cliente"
         ticket.validado_por_solicitante = True
-        ticket.fecha_cierre = obtener_hora_bogota()
-        texto_val = comentario or "Validado y aprobado conforme por el solicitante."
+        ticket.fecha_cierre = None
+        texto_val = comentario or "Revisado conforme. Enviado para presentación y entrega al cliente."
         ticket.notas_validacion = texto_val
-        tipo_val = "validacion_ok"
-        msg_flash = f"✅ Ticket #{ticket.id} validado y cerrado exitosamente como Resuelto."
+        tipo_val = "entrega_cliente_envio"
+        dest_nombre = ticket.responsable_entrega.nombre.split()[0] if ticket.responsable_entrega else "Operaciones / Admin"
+        msg_flash = f"🤝 Ticket #{ticket.id} revisado y enviado para entrega al cliente ({dest_nombre})."
         cat_flash = "success"
     else:
-        ticket.estado = "Requiere Ajustes"
+        # Devolver a soporte por novedades -> estado cambia a Pendiente para el responsable de soporte
+        ticket.estado = "Pendiente"
         ticket.validado_por_solicitante = False
         ticket.fecha_cierre = None
-        texto_val = comentario or "Se requiere revisar algunos detalles adicionales."
+        texto_val = comentario or "Devuelto a soporte por novedades para revisión."
         ticket.notas_validacion = texto_val
         tipo_val = "ajuste_solicitado"
-        msg_flash = f"🔄 Se solicitaron ajustes en el Ticket #{ticket.id}. El responsable ha sido notificado."
+        soporte_nombre = ticket.asignado.nombre.split()[0] if ticket.asignado else "Soporte"
+        msg_flash = f"🔄 Ticket #{ticket.id} devuelto a Soporte ({soporte_nombre}) en estado Pendiente."
         cat_flash = "info"
 
     db.session.add(TicketComentario(
@@ -506,6 +625,94 @@ def validar_ticket(ticket_id):
             tipo="Ticket",
             titulo=f"Validación de Ticket #{ticket.id}: «{ticket.estado}»",
             detalle=f"Comentario de {current_user.nombre.split()[0]}: {ticket.notas_validacion}"
+        ))
+
+    db.session.commit()
+    flash(msg_flash, cat_flash)
+
+    next_url = request.form.get("next_url")
+    if next_url:
+        return redirect(next_url)
+    return redirect(url_for("ti_bp.tickets"))
+
+
+@ti_bp.route("/tickets/<int:ticket_id>/entrega-cliente", methods=["POST"])
+@login_required
+@tickets_access_required
+def entrega_cliente(ticket_id):
+    """
+    Etapa 3 — Entrega y Presentación al Cliente (Operaciones / Admin):
+    - Registra la fecha de presentación con el cliente.
+    - 'finalizar': Única acción que marca el ticket como 'Resuelto' (Finalizado) y
+      notifica a Operaciones, Admin y Soporte.
+    - 'devolver_soporte': Si el cliente solicita un nuevo cambio, devuelve el ticket a Soporte
+      en estado 'Pendiente' con la observación registrada.
+    """
+    ticket = TicketCambio.query.get_or_404(ticket_id)
+    if not (
+        current_user.rol in ("admin", "operaciones_finanzas")
+        or ticket.responsable_entrega_id == current_user.id
+    ):
+        abort(403)
+
+    accion = request.form.get("accion_entrega", "finalizar").strip()
+    fecha_pres_str = request.form.get("fecha_presentacion_cliente", "").strip()
+    comentario = request.form.get("notas_entrega_cliente", "").strip()
+
+    _archivar_notas_legacy_si_faltan(ticket)
+
+    if fecha_pres_str:
+        try:
+            ticket.fecha_presentacion_cliente = datetime.strptime(fecha_pres_str, "%Y-%m-%d").date()
+        except ValueError:
+            flash("Formato de fecha de presentación inválido.", "error")
+            return redirect(url_for("ti_bp.tickets"))
+
+    if accion == "finalizar":
+        if not ticket.fecha_presentacion_cliente:
+            ticket.fecha_presentacion_cliente = obtener_hora_bogota().date()
+        ticket.estado = "Resuelto"
+        ticket.fecha_cierre = obtener_hora_bogota()
+        ticket.validado_por_solicitante = True
+        fecha_fmt = ticket.fecha_presentacion_cliente.strftime("%d/%m/%Y")
+        texto_ent = comentario or f"Presentado al cliente el {fecha_fmt} y dado por finalizado."
+        ticket.notas_entrega_cliente = texto_ent
+        db.session.add(TicketComentario(
+            ticket_id=ticket.id,
+            autor_id=current_user.id,
+            tipo="finalizado_cliente",
+            estado_resultante="Resuelto",
+            mensaje=f"[Presentado el {fecha_fmt}] {texto_ent}",
+            fecha_creacion=obtener_hora_bogota(),
+        ))
+        msg_flash = f"🏁 Ticket #{ticket.id} presentado al cliente y finalizado. Se notificó a Operaciones, Admin y Soporte."
+        cat_flash = "success"
+    else:
+        ticket.estado = "Pendiente"
+        ticket.fecha_cierre = None
+        ticket.validado_por_solicitante = False
+        fecha_info = f" [Revisión del {ticket.fecha_presentacion_cliente.strftime('%d/%m/%Y')}]" if ticket.fecha_presentacion_cliente else ""
+        texto_ent = comentario or "Nuevo cambio solicitado en presentación con cliente. Devuelto a soporte."
+        ticket.notas_entrega_cliente = texto_ent
+        db.session.add(TicketComentario(
+            ticket_id=ticket.id,
+            autor_id=current_user.id,
+            tipo="entrega_cliente_devolucion",
+            estado_resultante="Pendiente",
+            mensaje=f"{texto_ent}{fecha_info}",
+            fecha_creacion=obtener_hora_bogota(),
+        ))
+        soporte_nombre = ticket.asignado.nombre.split()[0] if ticket.asignado else "Soporte"
+        msg_flash = f"🔄 Ticket #{ticket.id} devuelto a Soporte ({soporte_nombre}) en estado Pendiente por cambios con cliente."
+        cat_flash = "info"
+
+    if ticket.local_id:
+        db.session.add(BitacoraCliente(
+            local_id=ticket.local_id,
+            user_id=current_user.id,
+            tipo="Ticket",
+            titulo=f"Entrega al Cliente Ticket #{ticket.id}: «{ticket.estado}»",
+            detalle=ticket.notas_entrega_cliente,
         ))
 
     db.session.commit()

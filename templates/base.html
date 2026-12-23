@@ -820,9 +820,13 @@
                                 <small class="text-muted" style="font-size: 0.7rem;">{{ t.prioridad }}</small>
                             </div>
                             <div class="fw-bold text-dark" style="font-size: 0.83rem;">{{ t.titulo }}</div>
-                            {% if t.notas_validacion and t.estado == 'Requiere Ajustes' %}
+                            {% if t.notas_entrega_cliente and t.estado == 'Pendiente' %}
                             <div class="text-danger mt-1" style="font-size: 0.74rem;">
-                                <i class="fa-solid fa-rotate-left me-1"></i>Revisión pedida: {{ t.notas_validacion | truncate(65) }}
+                                <i class="fa-solid fa-rotate-left me-1"></i>Cliente pidió cambio: {{ t.notas_entrega_cliente | truncate(65) }}
+                            </div>
+                            {% elif t.notas_validacion and t.estado in ['Requiere Ajustes', 'Pendiente'] %}
+                            <div class="text-danger mt-1" style="font-size: 0.74rem;">
+                                <i class="fa-solid fa-rotate-left me-1"></i>Novedad: {{ t.notas_validacion | truncate(65) }}
                             </div>
                             {% endif %}
                         </a>
@@ -849,7 +853,37 @@
                         {% endfor %}
                         {% endif %}
 
-                        {% if not notif_tickets_asignados and not notif_tickets_por_validar %}
+                        {% if notif_tickets_entrega_cliente %}
+                        <div class="px-3 py-2 bg-light border-bottom text-uppercase fw-bold text-muted" style="font-size: 0.66rem; letter-spacing: 0.08em;">
+                            🤝 Entrega al Cliente ({{ notif_tickets_entrega_cliente|length }})
+                        </div>
+                        {% for te in notif_tickets_entrega_cliente %}
+                        <a href="{{ url_for('ti_bp.tickets', vista='pendiente_cliente') }}" class="dropdown-item p-3 border-bottom text-wrap">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-info-subtle text-info-emphasis" style="font-size: 0.68rem;">Ticket #{{ te.id }} · Revisión Cliente</span>
+                                <small class="text-muted" style="font-size: 0.7rem;">{{ te.local.nombre_marca if te.local else 'Interno' }}</small>
+                            </div>
+                            <div class="fw-bold text-dark" style="font-size: 0.83rem;">{{ te.titulo }}</div>
+                        </a>
+                        {% endfor %}
+                        {% endif %}
+
+                        {% if notif_tickets_finalizados %}
+                        <div class="px-3 py-2 bg-light border-bottom text-uppercase fw-bold text-muted" style="font-size: 0.66rem; letter-spacing: 0.08em;">
+                            🏁 Finalizados con Cliente ({{ notif_tickets_finalizados|length }})
+                        </div>
+                        {% for tf in notif_tickets_finalizados %}
+                        <a href="{{ url_for('ti_bp.tickets', vista='cerrados') }}" class="dropdown-item p-3 border-bottom text-wrap">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-success-subtle text-success" style="font-size: 0.68rem;">Ticket #{{ tf.id }} · Finalizado</span>
+                                <small class="text-muted" style="font-size: 0.7rem;">{{ tf.fecha_presentacion_cliente.strftime('%d/%m/%Y') if tf.fecha_presentacion_cliente else '' }}</small>
+                            </div>
+                            <div class="fw-bold text-dark" style="font-size: 0.83rem;">{{ tf.titulo }}</div>
+                        </a>
+                        {% endfor %}
+                        {% endif %}
+
+                        {% if not notif_tickets_asignados and not notif_tickets_por_validar and not notif_tickets_entrega_cliente and not notif_tickets_finalizados %}
                         <div class="p-4 text-center text-muted small">
                             <i class="fa-regular fa-bell-slash fs-4 d-block mb-2 opacity-50"></i>
                             No tienes tickets pendientes ni por validar en este momento.

@@ -420,6 +420,8 @@ class TicketCambio(BaseModel):
     local_id = db.Column(db.Integer, db.ForeignKey("locales.id", ondelete="SET NULL"), nullable=True)
     solicitante_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     asignado_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    validador_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    responsable_entrega_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
 
     titulo = db.Column(db.String(200), nullable=False)
     descripcion = db.Column(db.Text, nullable=False)
@@ -436,10 +438,12 @@ class TicketCambio(BaseModel):
     estado = db.Column(
         db.String(30),
         nullable=False,
-        default="Pendiente", # Pendiente, En Desarrollo, Por Validar, Requiere Ajustes, Resuelto, Cancelado
+        default="Pendiente", # Pendiente, En Desarrollo, Por Validar, Pendiente Cliente, Requiere Ajustes, Resuelto, Cancelado
     )
     notas_resolucion = db.Column(db.Text, nullable=True)       # Comentario dejado por el asignado al solucionarlo
-    notas_validacion = db.Column(db.Text, nullable=True)       # Comentario dejado por quien lo asignó al validar o pedir revisión
+    notas_validacion = db.Column(db.Text, nullable=True)       # Comentario dejado por quien valida o devuelve a soporte
+    notas_entrega_cliente = db.Column(db.Text, nullable=True)  # Observación de entrega/presentación con cliente
+    fecha_presentacion_cliente = db.Column(db.Date, nullable=True) # Fecha de presentación al cliente
     validado_por_solicitante = db.Column(db.Boolean, default=False, nullable=False)
     adjunto_ruta = db.Column(db.Text, nullable=True) # Nombre de archivo o lista en formato JSON de múltiples archivos
     adjunto_tipo = db.Column(db.String(50), nullable=True)  # 'imagen', 'video', o 'multiple'
@@ -466,6 +470,8 @@ class TicketCambio(BaseModel):
     local = db.relationship("Local", backref=db.backref("tickets", lazy=True))
     solicitante = db.relationship("User", foreign_keys=[solicitante_id], backref=db.backref("tickets_solicitados", lazy=True))
     asignado = db.relationship("User", foreign_keys=[asignado_id], backref=db.backref("tickets_asignados", lazy=True))
+    validador = db.relationship("User", foreign_keys=[validador_id])
+    responsable_entrega = db.relationship("User", foreign_keys=[responsable_entrega_id])
     comentarios = db.relationship(
         "TicketComentario",
         backref="ticket",

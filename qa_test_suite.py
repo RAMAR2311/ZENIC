@@ -336,13 +336,13 @@ class ZenicQATestCase(unittest.TestCase):
                 )
 
     def test_11_flujo_tickets_inline_validacion_y_pwa_responsive(self):
-        """QA 3.2: Verificar cambio de estado inline en tickets, devolución a Requiere Ajustes, historial sin borrado y diseño responsive/PWA."""
+        """QA 3.2: Verificar flujo completo en 3 etapas (Soporte -> Validación -> Entrega Cliente -> Cerrado), historial sin borrado y PWA."""
         self.login_as(self.admin_jhon)
         ticket_temp = TicketCambio(
-            titulo="Ticket QA Flujo Ajustes",
-            descripcion="Verificacion de multiples rondas sin borrar historial.",
+            titulo="Ticket QA Flujo 3 Etapas",
+            descripcion="Verificacion de 3 etapas sin borrar historial.",
             solicitante_id=self.admin_jhon.id,
-            asignado_id=self.admin_jhon.id,
+            asignado_id=self.user_santiago.id,
             estado="Pendiente",
             notas_resolucion="Solucion legacy previa",
         )
@@ -351,7 +351,15 @@ class ZenicQATestCase(unittest.TestCase):
         ticket_id = ticket_temp.id
 
         try:
-            # 1. Cambio de estado directo inline vía AJAX a 'En Desarrollo' y primer resumen a 'Por Validar'
+            # 1a. Etapa 1 bloquea cierre directo a 'Resuelto'
+            r_block = self.client.post(
+                f"/ti/tickets/{ticket_id}/actualizar",
+                data={"estado": "Resuelto"},
+                headers={"X-Requested-With": "XMLHttpRequest"}
+            )
+            self.assertEqual(r_block.status_code, 400)
+
+            # 1b. Cambio de estado directo inline vía AJAX a 'En Desarrollo'
             r_inline = self.client.post(
                 f"/ti/tickets/{ticket_id}/actualizar",
                 data={"estado": "En Desarrollo"},
@@ -360,43 +368,95 @@ class ZenicQATestCase(unittest.TestCase):
             self.assertEqual(r_inline.status_code, 200)
             self.assertEqual(r_inline.get_json()["estado"], "En Desarrollo")
 
+            # 1c. Enviar solución inicial a validación (Operaciones/Admin)
             r_sol1 = self.client.post(
                 f"/ti/tickets/{ticket_id}/actualizar",
-                data={"estado": "Por Validar", "notas_resolucion": "Solucion inicial v1"},
+                data={"estado": "Por Validar", "validador_id": self.admin_jhon.id, "notas_resolucion": "Solucion inicial v1"},
                 follow_redirects=True
             )
             self.assertEqual(r_sol1.status_code, 200)
+            db.session.refresh(ticket_temp)
+            self.assertEqual(ticket_temp.estado, "Por Validar")
+            self.assertEqual(ticket_temp.validador_id, self.admin_jhon.id)
 
-            # 2. Devolver ticket para revisión ('Requiere Ajustes') y verificar notificación
+            # 2a. Devolver ticket a soporte por novedades -> cambia a estado 'Pendiente'
             r_rev = self.client.post(
                 f"/ti/tickets/{ticket_id}/validar",
-                data={"decision": "revisar", "notas_validacion": "Revisar ajuste visual en móvil"},
+                data={"decision": "devolver_soporte", "notas_validacion": "Revisar ajuste visual en móvil"},
                 follow_redirects=True
             )
             self.assertEqual(r_rev.status_code, 200)
             db.session.refresh(ticket_temp)
-            self.assertEqual(ticket_temp.estado, "Requiere Ajustes")
+            self.assertEqual(ticket_temp.estado, "Pendiente")
+            self.assertEqual(ticket_temp.asignado_id, self.user_santiago.id)
             self.assertIn("Revisar ajuste visual", ticket_temp.notas_validacion)
 
-            # 3. Enviar resumen de ajustes realizados y reenviar a validación sin borrar el historial previo
+            # 2b. Soporte envía resumen de ajustes de vuelta a validación sin borrar historial
             r_aj = self.client.post(
                 f"/ti/tickets/{ticket_id}/actualizar",
-                data={"estado_override": "Por Validar", "notas_resolucion": "Ajuste visual corregido en v2"},
+                data={"estado_override": "Por Validar", "validador_id": self.admin_jhon.id, "notas_resolucion": "Ajuste visual corregido en v2"},
                 follow_redirects=True
             )
             self.assertEqual(r_aj.status_code, 200)
-            html_aj = r_aj.data.decode("utf-8")
             db.session.refresh(ticket_temp)
             self.assertEqual(ticket_temp.estado, "Por Validar")
-            self.assertIn("Ajuste visual corregido en v2", ticket_temp.notas_resolucion)
-            # Verificar que toda la información previa (legacy, v1, ajuste solicitado, v2) permanece intacta en el historial
-            self.assertIn("Solucion legacy previa", html_aj)
-            self.assertIn("Solucion inicial v1", html_aj)
-            self.assertIn("Revisar ajuste visual en móvil", html_aj)
-            self.assertIn("Ajuste visual corregido en v2", html_aj)
-            self.assertGreaterEqual(len(ticket_temp.comentarios), 4)
 
-            # 4. Verificar orden cronológico descendente (más recientes arriba, más antiguos abajo)
+            # 2c. Validar y enviar a Entrega al Cliente (Admin/Operaciones)
+            r_cli_send = self.client.post(
+                f"/ti/tickets/{ticket_id}/validar",
+                data={"decision": "enviar_cliente", "responsable_entrega_id": self.admin_jhon.id, "notas_validacion": "Aprobado internamente"},
+                follow_redirects=True
+            )
+            self.assertEqual(r_cli_send.status_code, 200)
+            db.session.refresh(ticket_temp)
+            self.assertEqual(ticket_temp.estado, "Pendiente Cliente")
+
+            # 3a. Entrega al Cliente: simular devolución a soporte por nuevo cambio del cliente
+            r_cli_ret = self.client.post(
+                f"/ti/tickets/{ticket_id}/entrega-cliente",
+                data={
+                    "accion_entrega": "devolver_soporte",
+                    "fecha_presentacion_cliente": "2026-12-23",
+                    "notas_entrega_cliente": "Cliente pidio cambiar titulo del reporte"
+                },
+                follow_redirects=True
+            )
+            self.assertEqual(r_cli_ret.status_code, 200)
+            db.session.refresh(ticket_temp)
+            self.assertEqual(ticket_temp.estado, "Pendiente")
+
+            # 3b. Finalizar desde Entrega al Cliente -> estado 'Resuelto' y notificación generada
+            r_fin = self.client.post(
+                f"/ti/tickets/{ticket_id}/entrega-cliente",
+                data={
+                    "accion_entrega": "finalizar",
+                    "fecha_presentacion_cliente": "2026-12-23",
+                    "notas_entrega_cliente": "Cliente confirmo recibido a satisfaccion"
+                },
+                follow_redirects=True
+            )
+            self.assertEqual(r_fin.status_code, 200)
+            html_fin = r_fin.data.decode("utf-8")
+            db.session.refresh(ticket_temp)
+            self.assertEqual(ticket_temp.estado, "Resuelto")
+            self.assertEqual(ticket_temp.fecha_presentacion_cliente, date(2026, 12, 23))
+            self.assertIsNotNone(ticket_temp.fecha_cierre)
+
+            # Verificar que todo el historial previo y final sigue intacto en HTML
+            self.assertIn("Solucion legacy previa", html_fin)
+            self.assertIn("Solucion inicial v1", html_fin)
+            self.assertIn("Revisar ajuste visual en móvil", html_fin)
+            self.assertIn("Ajuste visual corregido en v2", html_fin)
+            self.assertIn("Cliente confirmo recibido a satisfaccion", html_fin)
+            self.assertGreaterEqual(len(ticket_temp.comentarios), 7)
+
+            # Verificar notificación de ticket finalizado en /ti/api/notificaciones
+            r_notif = self.client.get("/ti/api/notificaciones")
+            self.assertEqual(r_notif.status_code, 200)
+            fin_ids = [it["id"] for it in r_notif.get_json()["items"] if it["tipo"] == "finalizado"]
+            self.assertIn(ticket_id, fin_ids)
+
+            # 4. Verificar pestañas nuevas, orden descendente, hora en tabla, desplegables y PWA
             ticket_anterior = TicketCambio(
                 titulo="Ticket QA Mas Antiguo",
                 descripcion="Verificacion de orden descendente.",
@@ -414,6 +474,8 @@ class ZenicQATestCase(unittest.TestCase):
                 self.assertIn('rel="manifest" href="/manifest.json"', html)
                 self.assertIn('class="mobile-bottom-nav', html)
                 self.assertIn('handleInlineTicketStatus(this)', html)
+                self.assertIn("Pendiente de Revisión con Cliente", html)
+                self.assertIn("Tickets Cerrados Completos", html)
                 tabla_html = html[html.index('id="tablaTicketsPrincipal"'):]
                 self.assertLess(
                     tabla_html.index(f"#{ticket_id}"),
