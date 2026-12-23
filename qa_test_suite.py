@@ -410,7 +410,7 @@ class ZenicQATestCase(unittest.TestCase):
             try:
                 r_page = self.client.get("/ti/tickets")
                 html = r_page.data.decode("utf-8")
-                self.assertIn('name="viewport" content="width=device-width, initial-scale=1.0"', html)
+                self.assertIn('name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"', html)
                 self.assertIn('rel="manifest" href="/manifest.json"', html)
                 self.assertIn('class="mobile-bottom-nav', html)
                 self.assertIn('handleInlineTicketStatus(this)', html)
