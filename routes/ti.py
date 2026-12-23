@@ -144,8 +144,8 @@ def tickets():
     vista_activa = request.args.get("vista", "") # 'mis_asignados', 'por_validar', 'todos'
 
     query = TicketCambio.query.order_by(
-        TicketCambio.fecha_creacion.asc(),
-        TicketCambio.id.asc()
+        TicketCambio.fecha_creacion.desc(),
+        TicketCambio.id.desc()
     )
 
     if estado_filtro:

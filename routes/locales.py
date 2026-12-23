@@ -336,8 +336,8 @@ def ver_local(local_id):
 
     # 2. Tickets de Soporte y Cambios Técnicos del cliente
     tickets_cliente = TicketCambio.query.filter_by(local_id=local.id).order_by(
-        TicketCambio.fecha_creacion.asc(),
-        TicketCambio.id.asc()
+        TicketCambio.fecha_creacion.desc(),
+        TicketCambio.id.desc()
     ).all()
     usuarios_ti = User.query.filter(User.rol.in_(["ti", "admin"])).order_by(User.nombre).all()
 

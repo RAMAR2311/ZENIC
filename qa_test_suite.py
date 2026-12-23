@@ -396,10 +396,10 @@ class ZenicQATestCase(unittest.TestCase):
             self.assertIn("Ajuste visual corregido en v2", html_aj)
             self.assertGreaterEqual(len(ticket_temp.comentarios), 4)
 
-            # 4. Verificar orden cronológico ascendente (de fecha más antigua a más reciente)
+            # 4. Verificar orden cronológico descendente (más recientes arriba, más antiguos abajo)
             ticket_anterior = TicketCambio(
                 titulo="Ticket QA Mas Antiguo",
-                descripcion="Verificacion de orden ascendente.",
+                descripcion="Verificacion de orden descendente.",
                 solicitante_id=self.admin_jhon.id,
                 asignado_id=self.admin_jhon.id,
                 estado="Pendiente",
@@ -416,9 +416,9 @@ class ZenicQATestCase(unittest.TestCase):
                 self.assertIn('handleInlineTicketStatus(this)', html)
                 tabla_html = html[html.index('id="tablaTicketsPrincipal"'):]
                 self.assertLess(
-                    tabla_html.index(f"#{ticket_anterior.id}"),
                     tabla_html.index(f"#{ticket_id}"),
-                    "El ticket más antiguo debe aparecer antes que el más reciente"
+                    tabla_html.index(f"#{ticket_anterior.id}"),
+                    "El ticket más reciente debe aparecer arriba antes que el más antiguo"
                 )
                 self.assertIn("08:00", tabla_html)
                 self.assertIn("comment-dropdown-btn", html)
