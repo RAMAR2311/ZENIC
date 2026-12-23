@@ -3,7 +3,7 @@
    Estrategia: Network First con fallback a Cache y soporte Offline dedicado
    ========================================================================== */
 
-const CACHE_NAME = 'zenic-crm-v6';
+const CACHE_NAME = 'zenic-crm-v7';
 const OFFLINE_URL = '/offline';
 
 // Recursos críticos para cachear inicialmente

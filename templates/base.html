@@ -7,7 +7,7 @@
     <meta name="description" content="Zenic S.A.S. — Sistema Centralizado de Administración y Operaciones CRM">
 
     <!-- PWA & Mobile Meta Tags -->
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#0F172A">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -103,10 +103,10 @@
         /* ── Reset & Tipografía Global ── */
         * { box-sizing: border-box; }
         html {
-            background-color: #000000;
+            background-color: #0F172A;
         }
         body {
-            background-color: var(--zenic-bg);
+            background-color: #0F172A;
             color: var(--zenic-text-main);
             font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
             font-size: 0.9375rem;
@@ -139,13 +139,15 @@
             letter-spacing: -0.5px;
         }
 
-        /* ── Navbar Superior Sólido Negro (Edge-to-Edge PWA) ── */
+        /* ── Navbar Superior Sólido Midnight Navy (Estilo Login Edge-to-Edge PWA) ── */
         .navbar-zenic {
-            background: #000000;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: #0F172A;
+            border-bottom: 1px solid rgba(167, 139, 250, 0.22);
             padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0 0.75rem 0;
-            position: sticky;
+            position: fixed;
             top: 0;
+            left: 0;
+            right: 0;
             z-index: 1030;
             box-shadow: none;
         }
@@ -155,8 +157,8 @@
             left: 0;
             right: 0;
             bottom: 100%;
-            height: 120px;
-            background: #000000;
+            height: 140px;
+            background: #0F172A;
             pointer-events: none;
         }
 
@@ -240,8 +242,8 @@
             width: 280px !important;
         }
         .offcanvas-header {
-            background: #000000 !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+            background: #0F172A !important;
+            border-bottom: 1px solid rgba(167, 139, 250, 0.2) !important;
             padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1.5rem 1.25rem 1.5rem;
         }
         /* Solo invertir la X en el sidebar oscuro; en modales claros mantenerla visible y nítida */
@@ -653,7 +655,9 @@
 
         .main-content {
             position: relative;
-            padding: 1.5rem 0 5rem;
+            background-color: var(--zenic-bg);
+            min-height: 100vh;
+            padding: calc(5.2rem + env(safe-area-inset-top, 0px)) 0 5rem;
         }
 
         /* ── Barra de Navegación Inferior Móvil (Mobile Bottom Bar) ── */
@@ -663,10 +667,8 @@
             bottom: 0;
             left: 0;
             right: 0;
-            background: rgba(11, 11, 14, 0.96);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background: #0F172A;
+            border-top: 1px solid rgba(167, 139, 250, 0.22);
             z-index: 1040;
             padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
             justify-content: space-around;
@@ -714,7 +716,7 @@
             }
 
             .main-content {
-                padding-top: 1rem;
+                padding-top: calc(4.85rem + env(safe-area-inset-top, 0px));
                 padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
             }
 
