@@ -807,15 +807,15 @@
 
         {% if current_user.is_authenticated %}
         <!-- Campana de Notificaciones en la esquina superior izquierda -->
-        <div class="dropdown">
-            <button class="btn position-relative p-2 rounded-3" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+        <div class="dropdown ms-2 ms-md-3">
+            <button class="btn position-relative p-0 d-inline-flex align-items-center justify-content-center" type="button" data-bs-toggle="dropdown" aria-expanded="false"
                     id="btnNotifTicketsBell"
-                    style="background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #FFFFFF;"
+                    style="width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #FFFFFF;"
                     title="Notificaciones de Tickets">
-                <i class="fa-solid fa-bell"></i>
+                <i class="fa-solid fa-bell" style="font-size: 1.22rem;"></i>
                 <span id="badgeNotifTicketsCount"
                       class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {% if not notif_tickets_total or notif_tickets_total == 0 %}d-none{% endif %}"
-                      style="font-size: 0.65rem; padding: 0.25em 0.5em;">
+                      style="font-size: 0.7rem; padding: 0.28em 0.52em;">
                     {{ notif_tickets_total or 0 }}
                 </span>
             </button>
