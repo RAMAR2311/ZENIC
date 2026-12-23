@@ -508,7 +508,7 @@
                                 </span>
                             </td>
                             <td style="font-size: 0.78rem;" class="text-muted">
-                                <div>Creado: {{ t.fecha_creacion.strftime('%d/%m/%Y') }}</div>
+                                <div>Creado: {{ t.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</div>
                                 {% if t.asignado %}
                                 <div>Asignado: <strong>{{ t.asignado.nombre.split()[0] }}</strong></div>
                                 {% else %}
@@ -923,20 +923,26 @@
                 </div>
                 {% endif %}
 
-                <!-- Historial / Notas de Resolución o Respuesta de TI -->
+                <!-- Historial Desplegable / Notas de Resolución o Respuesta de TI -->
                 {% if t.comentarios %}
                 <div class="mb-2">
                     <div class="fw-bold mb-2 text-muted" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em;">
-                        <i class="fa-solid fa-clock-rotate-left me-1"></i> Historial de Soluciones y Validaciones
+                        <i class="fa-solid fa-clock-rotate-left me-1"></i> Comentarios del Ticket ({{ t.comentarios|length }})
                     </div>
                     <div class="d-flex flex-column gap-2">
                         {% for c in t.comentarios %}
-                        <div class="p-2 rounded-3 border {% if c.tipo == 'validacion_ok' %}bg-success-subtle text-success-emphasis{% elif c.tipo == 'ajuste_solicitado' %}bg-danger-subtle text-danger-emphasis{% else %}bg-light{% endif %}" style="font-size: 0.84rem;">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <strong>{{ c.autor.nombre if c.autor else 'Sistema' }} ({{ c.estado_resultante or c.tipo }})</strong>
-                                <span class="text-muted small">{{ c.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</span>
+                        <div class="rounded-3 border overflow-hidden {% if c.tipo == 'validacion_ok' %}bg-success-subtle text-success-emphasis{% elif c.tipo == 'ajuste_solicitado' %}bg-danger-subtle text-danger-emphasis{% else %}bg-light{% endif %}" style="font-size: 0.84rem;">
+                            <button type="button"
+                                    class="w-100 border-0 bg-transparent p-2 d-flex justify-content-between align-items-center text-start"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#collapseLocalCom{{ t.id }}_{{ c.id }}"
+                                    aria-expanded="false">
+                                <strong>{{ c.autor.nombre.split()[0] if c.autor else 'Sistema' }} ({{ c.estado_resultante or c.tipo }})</strong>
+                                <span class="text-muted small">{{ c.fecha_creacion.strftime('%d/%m/%Y %H:%M') }} <i class="fa-solid fa-chevron-down ms-1"></i></span>
+                            </button>
+                            <div id="collapseLocalCom{{ t.id }}_{{ c.id }}" class="collapse">
+                                <div class="p-2 border-top" style="white-space: pre-wrap;">{{ c.mensaje }}</div>
                             </div>
-                            <div style="white-space: pre-wrap;">{{ c.mensaje }}</div>
                         </div>
                         {% endfor %}
                     </div>

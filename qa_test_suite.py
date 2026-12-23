@@ -420,6 +420,8 @@ class ZenicQATestCase(unittest.TestCase):
                     tabla_html.index(f"#{ticket_id}"),
                     "El ticket más antiguo debe aparecer antes que el más reciente"
                 )
+                self.assertIn("08:00", tabla_html)
+                self.assertIn("comment-dropdown-btn", html)
             finally:
                 db.session.delete(ticket_anterior)
                 db.session.commit()

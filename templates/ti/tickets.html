@@ -263,6 +263,44 @@
     .assignee-pill-mine  { background: var(--zenic-purple-soft); color: var(--zenic-purple-neural); font-weight: 700; }
     .assignee-pill-other { background: #F1F5F9; color: #334155; font-weight: 700; }
 
+    /* Lista Desplegable (Acordeón) de Comentarios del Ticket */
+    .comment-dropdown-card {
+        border-radius: 10px;
+        overflow: hidden;
+        padding: 0 !important;
+    }
+    .comment-dropdown-btn {
+        width: 100%;
+        background: transparent;
+        border: none;
+        padding: 0.65rem 0.9rem;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        cursor: pointer;
+    }
+    .comment-dropdown-btn:hover {
+        background: rgba(15, 23, 42, 0.03);
+    }
+    .comment-dropdown-chevron {
+        transition: transform 0.2s ease;
+        font-size: 0.72rem;
+        color: #64748B;
+    }
+    .comment-dropdown-btn[aria-expanded="true"] .comment-dropdown-chevron {
+        transform: rotate(180deg);
+    }
+    .comment-dropdown-body {
+        padding: 0 0.9rem 0.8rem 0.9rem;
+        border-top: 1px dashed rgba(148, 163, 184, 0.35);
+        padding-top: 0.65rem;
+        font-size: 0.86rem;
+        white-space: pre-wrap;
+        color: #0F172A;
+    }
+
     /* Selector de Estado Rápido en Línea desde la Tabla */
     .inline-status-select {
         appearance: none;
@@ -601,7 +639,10 @@
                         {{ t.solicitante.nombre.split()[0] if t.solicitante else '—' }}
                     </td>
                     <td class="small text-muted" style="white-space: nowrap;">
-                        {{ t.fecha_creacion.strftime('%d/%m/%Y') }}
+                        <div>{{ t.fecha_creacion.strftime('%d/%m/%Y') }}</div>
+                        <div style="font-size: 0.72rem; color: #94A3B8;">
+                            <i class="fa-regular fa-clock me-1"></i>{{ t.fecha_creacion.strftime('%H:%M') }}
+                        </div>
                     </td>
                     <td class="text-end" style="white-space: nowrap;">
                         <button type="button"
@@ -791,61 +832,97 @@
                 </div>
                 {% endif %}
 
-                <!-- 2. Historial Cronológico Completo: Soluciones, Ajustes y Validaciones -->
+                <!-- 2. Lista Desplegable de Comentarios: Soluciones, Ajustes y Validaciones -->
                 {% if t.comentarios %}
                 <div class="mb-3">
-                    <label class="form-label fw-bold">
-                        <i class="fa-solid fa-clock-rotate-left me-1" style="color: var(--zenic-purple-neural);"></i>
-                        Historial de Soluciones, Ajustes y Validaciones ({{ t.comentarios|length }})
+                    <label class="form-label fw-bold d-flex justify-content-between align-items-center mb-2">
+                        <span>
+                            <i class="fa-solid fa-clock-rotate-left me-1" style="color: var(--zenic-purple-neural);"></i>
+                            Comentarios e Historial ({{ t.comentarios|length }})
+                        </span>
+                        <span class="text-muted fw-normal" style="font-size: 0.7rem; text-transform: none;">Haz clic en cada registro para desplegar</span>
                     </label>
-                    <div class="d-flex flex-column gap-2">
+                    <div class="d-flex flex-column gap-2" id="listaComentariosTicket{{ t.id }}">
                         {% for c in t.comentarios %}
                         {% set bubble_cls = 'comment-bubble-validation-ok' if c.tipo == 'validacion_ok' else ('comment-bubble-validation-fix' if c.tipo == 'ajuste_solicitado' else ('comment-bubble-adjustment' if c.tipo == 'ajuste_realizado' else 'comment-bubble-solution')) %}
                         {% set title_cls = 'comment-title-ok' if c.tipo == 'validacion_ok' else ('comment-title-fix' if c.tipo == 'ajuste_solicitado' else ('comment-title-adj' if c.tipo == 'ajuste_realizado' else 'comment-title-sol')) %}
                         {% set icon_cls = 'fa-circle-check' if c.tipo == 'validacion_ok' else ('fa-rotate-left' if c.tipo == 'ajuste_solicitado' else ('fa-wrench' if c.tipo == 'ajuste_realizado' else 'fa-screwdriver-wrench')) %}
                         {% set tipo_texto = 'Validación Aprobada' if c.tipo == 'validacion_ok' else ('Ajustes Solicitados' if c.tipo == 'ajuste_solicitado' else ('Resumen de Ajustes' if c.tipo == 'ajuste_realizado' else 'Solución Reportada')) %}
-                        <div class="{{ bubble_cls }}">
-                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
-                                <strong class="{{ title_cls }}">
-                                    <i class="fa-solid {{ icon_cls }} me-1"></i>{{ tipo_texto }} — {{ c.autor.nombre if c.autor else 'Sistema' }}
-                                </strong>
-                                <div class="d-flex align-items-center gap-1">
+                        <div class="{{ bubble_cls }} comment-dropdown-card">
+                            <button type="button"
+                                    class="comment-dropdown-btn"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#collapseCom{{ t.id }}_{{ c.id }}"
+                                    aria-expanded="false"
+                                    aria-controls="collapseCom{{ t.id }}_{{ c.id }}">
+                                <div class="d-flex align-items-center flex-wrap gap-2">
+                                    <strong class="{{ title_cls }}">
+                                        <i class="fa-solid {{ icon_cls }} me-1"></i>{{ tipo_texto }}
+                                    </strong>
+                                    <span class="text-muted" style="font-size: 0.74rem;">
+                                        · {{ c.autor.nombre.split()[0] if c.autor else 'Sistema' }}
+                                    </span>
                                     {% if c.estado_resultante %}
-                                    <span class="badge bg-white text-dark border" style="font-size: 0.66rem;">{{ c.estado_resultante }}</span>
+                                    <span class="badge bg-white text-dark border" style="font-size: 0.65rem;">{{ c.estado_resultante }}</span>
                                     {% endif %}
-                                    <span class="text-muted" style="font-size: 0.68rem;">{{ c.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</span>
                                 </div>
+                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    <span class="text-muted" style="font-size: 0.69rem;">{{ c.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</span>
+                                    <i class="fa-solid fa-chevron-down comment-dropdown-chevron"></i>
+                                </div>
+                            </button>
+                            <div id="collapseCom{{ t.id }}_{{ c.id }}" class="collapse">
+                                <div class="comment-dropdown-body">{{ c.mensaje }}</div>
                             </div>
-                            <div style="font-size: 0.87rem; white-space: pre-wrap; color: #0F172A;">{{ c.mensaje }}</div>
                         </div>
                         {% endfor %}
                     </div>
                 </div>
                 {% else %}
-                {% if t.notas_resolucion %}
-                <div class="comment-bubble-solution mb-3">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <strong style="font-size: 0.8rem; color: #1E40AF;">
-                            <i class="fa-solid fa-screwdriver-wrench me-1"></i>Comentario de Solución ({{ t.asignado.nombre if t.asignado else 'Responsable' }}):
-                        </strong>
-                        <span class="badge bg-white text-primary border" style="font-size: 0.68rem;">Respuesta del Asignado</span>
+                {% if t.notas_resolucion or t.notas_validacion %}
+                <div class="mb-3 d-flex flex-column gap-2">
+                    <label class="form-label fw-bold mb-0">
+                        <i class="fa-solid fa-clock-rotate-left me-1" style="color: var(--zenic-purple-neural);"></i>
+                        Comentarios del Ticket
+                    </label>
+                    {% if t.notas_resolucion %}
+                    <div class="comment-bubble-solution comment-dropdown-card">
+                        <button type="button"
+                                class="comment-dropdown-btn"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#collapseLegacySol{{ t.id }}"
+                                aria-expanded="false"
+                                aria-controls="collapseLegacySol{{ t.id }}">
+                            <strong class="comment-title-sol">
+                                <i class="fa-solid fa-screwdriver-wrench me-1"></i>Comentario de Solución ({{ t.asignado.nombre.split()[0] if t.asignado else 'Responsable' }})
+                            </strong>
+                            <i class="fa-solid fa-chevron-down comment-dropdown-chevron"></i>
+                        </button>
+                        <div id="collapseLegacySol{{ t.id }}" class="collapse">
+                            <div class="comment-dropdown-body">{{ t.notas_resolucion }}</div>
+                        </div>
                     </div>
-                    <div style="font-size: 0.88rem; color: #1E3A8A; white-space: pre-wrap;">{{ t.notas_resolucion }}</div>
-                </div>
-                {% endif %}
+                    {% endif %}
 
-                {% if t.notas_validacion %}
-                <div class="{{ 'comment-bubble-validation-ok' if t.validado_por_solicitante else 'comment-bubble-validation-fix' }} mb-3">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <strong class="{% if t.validado_por_solicitante %}comment-title-ok{% else %}comment-title-fix{% endif %}">
-                            <i class="fa-solid {{ 'fa-circle-check' if t.validado_por_solicitante else 'fa-rotate-left' }} me-1"></i>
-                            Comentario de Validación ({{ t.solicitante.nombre if t.solicitante else 'Solicitante' }}):
-                        </strong>
-                        <span class="badge bg-white text-dark border" style="font-size: 0.68rem;">
-                            {{ 'Validado Conforme' if t.validado_por_solicitante else 'Pidió Revisión / Ajustes' }}
-                        </span>
+                    {% if t.notas_validacion %}
+                    <div class="{{ 'comment-bubble-validation-ok' if t.validado_por_solicitante else 'comment-bubble-validation-fix' }} comment-dropdown-card">
+                        <button type="button"
+                                class="comment-dropdown-btn"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#collapseLegacyVal{{ t.id }}"
+                                aria-expanded="false"
+                                aria-controls="collapseLegacyVal{{ t.id }}">
+                            <strong class="{% if t.validado_por_solicitante %}comment-title-ok{% else %}comment-title-fix{% endif %}">
+                                <i class="fa-solid {{ 'fa-circle-check' if t.validado_por_solicitante else 'fa-rotate-left' }} me-1"></i>
+                                Validación ({{ t.solicitante.nombre.split()[0] if t.solicitante else 'Solicitante' }})
+                            </strong>
+                            <i class="fa-solid fa-chevron-down comment-dropdown-chevron"></i>
+                        </button>
+                        <div id="collapseLegacyVal{{ t.id }}" class="collapse">
+                            <div class="comment-dropdown-body">{{ t.notas_validacion }}</div>
+                        </div>
                     </div>
-                    <div style="font-size: 0.88rem; white-space: pre-wrap;">{{ t.notas_validacion }}</div>
+                    {% endif %}
                 </div>
                 {% endif %}
                 {% endif %}
